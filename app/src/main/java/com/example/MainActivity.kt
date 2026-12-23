@@ -1,0 +1,259 @@
+package com.example
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.ai.configureAppCheck
+import com.example.data.AppScreen
+import com.example.data.FirestoreRepository
+import com.example.ui.LearnVisuallyViewModel
+import com.example.ui.auth.AuthScreen
+import com.example.ui.auth.signOutUser
+import com.example.ui.screens.AdminSyllabusScreen
+import com.example.ui.screens.CurriculumBrowserScreen
+import com.example.ui.screens.ErrorScreen
+import com.example.ui.screens.HomeScreen
+import com.example.ui.screens.LearningScreen
+import com.example.ui.screens.LoadingLessonScreen
+import com.example.ui.screens.PdfUploadScreen
+import com.example.ui.screens.QuizScreen
+import com.example.ui.theme.LearnVisuallyTheme
+import com.google.firebase.Firebase
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.auth.auth
+import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+
+internal fun FirebaseAuth.authStateFlow(): Flow<FirebaseUser?> = callbackFlow {
+    val listener = FirebaseAuth.AuthStateListener { auth ->
+        trySend(auth.currentUser)
+    }
+    addAuthStateListener(listener)
+    awaitClose { removeAuthStateListener(listener) }
+}
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        // Configure Firebase App Check with launch intent BEFORE any UI, ViewModels, or Firebase calls
+        configureAppCheck(this, intent)
+
+        enableEdgeToEdge()
+
+        setContent {
+            val auth = Firebase.auth
+            val currentUser by auth.authStateFlow()
+                .collectAsStateWithLifecycle(initialValue = auth.currentUser)
+            val user = currentUser
+
+            if (user == null) {
+                LearnVisuallyTheme {
+                    Surface(modifier = Modifier.fillMaxSize()) {
+                        AuthScreen(onAuthSuccess = { /* authStateFlow updates automatically */ })
+                    }
+                }
+            } else {
+                key(user.uid) {
+                    AuthenticatedApp(currentUserId = user.uid)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AuthenticatedApp(currentUserId: String) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    val viewModel: LearnVisuallyViewModel = viewModel(
+        key = currentUserId,
+        factory = viewModelFactory {
+            initializer {
+                val app = checkNotNull(this[APPLICATION_KEY]) {
+                    "APPLICATION_KEY missing from CreationExtras"
+                }
+                val databaseId = app.getString(R.string.firestore_database_id)
+                val db = FirebaseFirestore.getInstance(databaseId)
+                LearnVisuallyViewModel(
+                    appContext = app.applicationContext,
+                    firestoreRepository = FirestoreRepository(db),
+                    currentUserId = currentUserId
+                )
+            }
+        }
+    )
+
+    val isDarkMode by viewModel.isDarkMode.collectAsStateWithLifecycle()
+    val appLanguage by viewModel.appLanguage.collectAsStateWithLifecycle()
+    val academicSession by viewModel.academicSession.collectAsStateWithLifecycle()
+    val selectedClassLevel by viewModel.selectedClassLevel.collectAsStateWithLifecycle()
+    val customSyllabusEntries by viewModel.customSyllabusEntries.collectAsStateWithLifecycle()
+    val uploadedPdfIndex by viewModel.uploadedPdfIndex.collectAsStateWithLifecycle()
+    val isAnalyzingPdf by viewModel.isAnalyzingPdf.collectAsStateWithLifecycle()
+    val pdfStatusMessage by viewModel.pdfStatusMessage.collectAsStateWithLifecycle()
+    val screen by viewModel.screen.collectAsStateWithLifecycle()
+    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
+    val selectedSubject by viewModel.selectedSubject.collectAsStateWithLifecycle()
+    val recentTopics by viewModel.recentTopics.collectAsStateWithLifecycle()
+    val streamCharCount by viewModel.streamCharCount.collectAsStateWithLifecycle()
+    val voiceState by viewModel.voiceState.collectAsStateWithLifecycle()
+    val syncError by viewModel.syncError.collectAsStateWithLifecycle()
+
+    LearnVisuallyTheme(darkTheme = isDarkMode) {
+        Surface(modifier = Modifier.fillMaxSize()) {
+            AnimatedContent(
+                targetState = screen,
+                transitionSpec = {
+                    fadeIn(tween(240)) togetherWith fadeOut(tween(180))
+                },
+                label = "learn_visually_screen"
+            ) { currentScreen ->
+                when (currentScreen) {
+                    is AppScreen.Home -> {
+                        HomeScreen(
+                            searchQuery = searchQuery,
+                            selectedSubject = selectedSubject,
+                            recentTopics = recentTopics,
+                            isDarkMode = isDarkMode,
+                            language = appLanguage,
+                            academicSession = academicSession,
+                            selectedClassLevel = selectedClassLevel,
+                            onQueryChanged = viewModel::onQueryChanged,
+                            onSubjectSelected = viewModel::onSubjectSelected,
+                            onStartLearning = { query, subject ->
+                                viewModel.startLearning(query, subject)
+                            },
+                            onOpenRecent = viewModel::openCachedTopic,
+                            onDeleteRecent = viewModel::deleteCachedTopic,
+                            onToggleDarkMode = viewModel::toggleDarkMode,
+                            onToggleLanguage = viewModel::toggleLanguage,
+                            onOpenCurriculum = viewModel::openCurriculumBrowser,
+                            onOpenPdfUpload = viewModel::openPdfUpload,
+                            onSignOut = {
+                                viewModel.voiceController.stop()
+                                signOutUser(context, scope)
+                            },
+                            syncError = syncError,
+                            onDismissSyncError = viewModel::clearSyncError
+                        )
+                    }
+
+                    is AppScreen.Curriculum -> {
+                        CurriculumBrowserScreen(
+                            academicSession = academicSession,
+                            selectedClassLevel = selectedClassLevel,
+                            customEntries = customSyllabusEntries,
+                            language = appLanguage,
+                            onSessionSelected = viewModel::onAcademicSessionSelected,
+                            onClassSelected = viewModel::onClassLevelSelected,
+                            onBack = viewModel::goHome,
+                            onOpenPdfUpload = viewModel::openPdfUpload,
+                            onOpenAdminSyllabus = viewModel::openAdminSyllabus,
+                            onLearnWithAnimation = { query, subject, ctx ->
+                                viewModel.startLearning(
+                                    topicQuery = query,
+                                    subject = subject,
+                                    curriculumContext = ctx
+                                )
+                            }
+                        )
+                    }
+
+                    is AppScreen.PdfUpload -> {
+                        PdfUploadScreen(
+                            uploadedIndex = uploadedPdfIndex,
+                            isAnalyzing = isAnalyzingPdf,
+                            statusMessage = pdfStatusMessage,
+                            language = appLanguage,
+                            onPdfPicked = viewModel::handlePickedPdf,
+                            onClearPdf = viewModel::clearUploadedPdf,
+                            onLearnFromPdf = viewModel::learnFromUploadedPdfTopic,
+                            onBack = viewModel::goHome
+                        )
+                    }
+
+                    is AppScreen.AdminSyllabus -> {
+                        AdminSyllabusScreen(
+                            customEntries = customSyllabusEntries,
+                            onAddEntry = viewModel::addCustomSyllabusEntry,
+                            onDeleteEntry = viewModel::deleteCustomSyllabusEntry,
+                            onBack = viewModel::openCurriculumBrowser
+                        )
+                    }
+
+                    is AppScreen.Loading -> {
+                        LoadingLessonScreen(
+                            topicQuery = currentScreen.topicQuery,
+                            subject = currentScreen.subject,
+                            streamCharCount = streamCharCount,
+                            subtitle = currentScreen.subtitle,
+                            onCancel = viewModel::cancelGenerationAndGoHome
+                        )
+                    }
+
+                    is AppScreen.Learning -> {
+                        LearningScreen(
+                            course = currentScreen.course,
+                            initialLessonIndex = currentScreen.initialLessonIndex,
+                            voiceState = voiceState,
+                            voiceController = viewModel.voiceController,
+                            isDarkMode = isDarkMode,
+                            onToggleDarkMode = viewModel::toggleDarkMode,
+                            onBackHome = viewModel::goHome,
+                            onStartQuiz = { viewModel.openQuiz(currentScreen.course) }
+                        )
+                    }
+
+                    is AppScreen.Quiz -> {
+                        QuizScreen(
+                            course = currentScreen.course,
+                            isDarkMode = isDarkMode,
+                            onQuizCompleted = { score, total ->
+                                viewModel.saveQuizScore(currentScreen.course, score, total)
+                            },
+                            onReviseTopic = { viewModel.reviseTopic(currentScreen.course) },
+                            onGoHome = viewModel::goHome
+                        )
+                    }
+
+                    is AppScreen.Error -> {
+                        ErrorScreen(
+                            message = currentScreen.message,
+                            onRetry = {
+                                viewModel.startLearning(
+                                    currentScreen.lastQuery,
+                                    currentScreen.lastSubject
+                                )
+                            },
+                            onGoHome = viewModel::goHome
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,179 @@
+{
+  "entities": {
+    "SavedLesson": {
+      "title": "SavedLesson",
+      "description": "A user's saved AI-generated LearnVisually AI lesson, visual specification, quiz questions, and latest quiz score.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase Auth UID of the owning user."
+        },
+        "queryText": {
+          "type": "string",
+          "description": "Original topic search query entered by the learner."
+        },
+        "topicTitleHindi": {
+          "type": "string",
+          "description": "Primary topic title in the lesson language (English or Hindi)."
+        },
+        "topicTitleEnglish": {
+          "type": "string",
+          "description": "Short English subtitle or category for the topic."
+        },
+        "subjectId": {
+          "type": "string",
+          "description": "Subject identifier (e.g., science, physics, mathematics)."
+        },
+        "difficultyLevel": {
+          "type": "string",
+          "description": "Difficulty label for the lesson."
+        },
+        "estimatedMinutes": {
+          "type": "integer",
+          "description": "Estimated study time in minutes."
+        },
+        "shortSummaryHindi": {
+          "type": "string",
+          "description": "Short summary of the lesson."
+        },
+        "languageCode": {
+          "type": "string",
+          "enum": ["en", "hi"],
+          "description": "Language code of the lesson content."
+        },
+        "animationTemplate": {
+          "type": "string",
+          "description": "AnimationTemplate wire name rendered on screen."
+        },
+        "visualSpec": {
+          "type": "object",
+          "description": "Native map describing the animated visual diagram and nodes."
+        },
+        "lessons": {
+          "type": "array",
+          "description": "Ordered list of lesson step maps."
+        },
+        "quiz": {
+          "type": "array",
+          "description": "List of MCQ quiz question maps."
+        },
+        "curriculumContext": {
+          "type": "object",
+          "description": "Optional CBSE/NCERT textbook or uploaded PDF context map."
+        },
+        "lastScore": {
+          "type": "integer",
+          "description": "Optional most recent quiz score."
+        },
+        "totalQuestions": {
+          "type": "integer",
+          "description": "Total number of quiz questions."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "queryText",
+        "topicTitleHindi",
+        "topicTitleEnglish",
+        "subjectId",
+        "difficultyLevel",
+        "estimatedMinutes",
+        "shortSummaryHindi",
+        "languageCode",
+        "animationTemplate",
+        "visualSpec",
+        "lessons",
+        "quiz",
+        "totalQuestions",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CustomSyllabusEntry": {
+      "title": "CustomSyllabusEntry",
+      "description": "A user-added custom textbook chapter/topic entry created in the Admin Syllabus Manager.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase Auth UID of the owning user."
+        },
+        "academicSession": {
+          "type": "string",
+          "description": "Academic session label (e.g., 2026–27, 2027–28)."
+        },
+        "classLevel": {
+          "type": "integer",
+          "description": "CBSE class number from 1 to 12."
+        },
+        "subjectId": {
+          "type": "string",
+          "description": "Subject identifier."
+        },
+        "textbookTitle": {
+          "type": "string",
+          "description": "Name of the NCERT or prescribed textbook."
+        },
+        "chapterNumber": {
+          "type": "integer",
+          "description": "Chapter number."
+        },
+        "chapterTitle": {
+          "type": "string",
+          "description": "Chapter title."
+        },
+        "topicTitle": {
+          "type": "string",
+          "description": "Topic title inside the chapter."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "academicSession",
+        "classLevel",
+        "subjectId",
+        "textbookTitle",
+        "chapterNumber",
+        "chapterTitle",
+        "topicTitle",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/lessons/{lessonId}": {
+      "schema": {
+        "$ref": "#/entities/SavedLesson"
+      },
+      "description": "Per-user saved AI lessons, animation specifications, quizzes, and quiz scores."
+    },
+    "/users/{userId}/custom_syllabus/{entryId}": {
+      "schema": {
+        "$ref": "#/entities/CustomSyllabusEntry"
+      },
+      "description": "Per-user custom CBSE syllabus chapters and topics."
+    }
+  }
+}

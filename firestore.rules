@@ -1,0 +1,144 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidLesson(data, userId) {
+      return data.userId == userId &&
+        data.queryText is string && data.queryText.size() >= 1 && data.queryText.size() <= 500 &&
+        data.topicTitleHindi is string && data.topicTitleHindi.size() >= 1 && data.topicTitleHindi.size() <= 300 &&
+        data.topicTitleEnglish is string && data.topicTitleEnglish.size() >= 1 && data.topicTitleEnglish.size() <= 300 &&
+        data.subjectId is string && data.subjectId.size() >= 1 && data.subjectId.size() <= 50 &&
+        data.difficultyLevel is string && data.difficultyLevel.size() >= 1 && data.difficultyLevel.size() <= 80 &&
+        data.estimatedMinutes is int && data.estimatedMinutes >= 1 && data.estimatedMinutes <= 120 &&
+        data.shortSummaryHindi is string && data.shortSummaryHindi.size() <= 4000 &&
+        data.languageCode in ['en', 'hi'] &&
+        data.animationTemplate is string && data.animationTemplate.size() >= 1 && data.animationTemplate.size() <= 80 &&
+        data.visualSpec is map &&
+        data.visualSpec.keys().hasAll(['animationTemplate', 'visualTitleHindi', 'visualRelationLabel', 'cycleMode', 'visualNodes']) &&
+        data.visualSpec.visualNodes is list && data.visualSpec.visualNodes.size() <= 20 &&
+        data.lessons is list && data.lessons.size() >= 1 && data.lessons.size() <= 20 &&
+        (data.lessons[0] is map) &&
+        data.quiz is list && data.quiz.size() <= 20 &&
+        (data.quiz.size() == 0 || data.quiz[0] is map) &&
+        (!('curriculumContext' in data) || data.curriculumContext == null || data.curriculumContext is map) &&
+        (!('lastScore' in data) || data.lastScore == null || (data.lastScore is int && data.lastScore >= 0 && data.lastScore <= 100)) &&
+        data.totalQuestions is int && data.totalQuestions >= 0 && data.totalQuestions <= 100 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCustomSyllabus(data, userId) {
+      return data.userId == userId &&
+        data.academicSession is string && data.academicSession.size() >= 1 && data.academicSession.size() <= 20 &&
+        data.classLevel is int && data.classLevel >= 1 && data.classLevel <= 12 &&
+        data.subjectId is string && data.subjectId.size() >= 1 && data.subjectId.size() <= 50 &&
+        data.textbookTitle is string && data.textbookTitle.size() >= 1 && data.textbookTitle.size() <= 200 &&
+        data.chapterNumber is int && data.chapterNumber >= 1 && data.chapterNumber <= 500 &&
+        data.chapterTitle is string && data.chapterTitle.size() >= 1 && data.chapterTitle.size() <= 200 &&
+        data.topicTitle is string && data.topicTitle.size() >= 1 && data.topicTitle.size() <= 300 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    // Per-user saved AI lessons & quiz scores
+    match /users/{userId}/lessons/{lessonId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(lessonId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(lessonId) &&
+        incoming().keys().hasAll([
+          'userId', 'queryText', 'topicTitleHindi', 'topicTitleEnglish', 'subjectId',
+          'difficultyLevel', 'estimatedMinutes', 'shortSummaryHindi', 'languageCode',
+          'animationTemplate', 'visualSpec', 'lessons', 'quiz', 'totalQuestions',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'queryText', 'topicTitleHindi', 'topicTitleEnglish', 'subjectId',
+          'difficultyLevel', 'estimatedMinutes', 'shortSummaryHindi', 'languageCode',
+          'animationTemplate', 'visualSpec', 'lessons', 'quiz', 'curriculumContext',
+          'lastScore', 'totalQuestions', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidLesson(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(lessonId) &&
+        isValidLesson(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          // Action: Update quiz score only
+          incoming().diff(existing()).affectedKeys().hasOnly(['lastScore', 'totalQuestions', 'updatedAt']) ||
+          // Action: Regenerate / upsert full lesson course
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'queryText', 'topicTitleHindi', 'topicTitleEnglish', 'subjectId',
+            'difficultyLevel', 'estimatedMinutes', 'shortSummaryHindi', 'languageCode',
+            'animationTemplate', 'visualSpec', 'lessons', 'quiz', 'curriculumContext',
+            'lastScore', 'totalQuestions', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isOwner(userId) && isValidId(lessonId);
+    }
+
+    // Per-user custom CBSE syllabus entries from Admin Syllabus Manager
+    match /users/{userId}/custom_syllabus/{entryId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(entryId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(entryId) &&
+        incoming().keys().hasAll([
+          'userId', 'academicSession', 'classLevel', 'subjectId', 'textbookTitle',
+          'chapterNumber', 'chapterTitle', 'topicTitle', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'academicSession', 'classLevel', 'subjectId', 'textbookTitle',
+          'chapterNumber', 'chapterTitle', 'topicTitle', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidCustomSyllabus(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(entryId) &&
+        isValidCustomSyllabus(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'academicSession', 'classLevel', 'subjectId', 'textbookTitle',
+          'chapterNumber', 'chapterTitle', 'topicTitle', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(entryId);
+    }
+  }
+}

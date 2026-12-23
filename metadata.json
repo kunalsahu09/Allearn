@@ -1,0 +1,6 @@
+{
+  "name": "LearnVisually AI",
+  "description": "An AI-powered visual learning platform that teaches any topic in simple English with interactive animations, voice narration, and quizzes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
