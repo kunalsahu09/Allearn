@@ -220,8 +220,20 @@ class GeminiTeachingService {
     private suspend fun <T> runWithFallback(
         primary: GenerativeModel,
         fallback: GenerativeModel,
+        language: AppLanguage,
         block: suspend (GenerativeModel) -> T
     ): T {
+        // Proactively ensure an App Check token is available before sending the AI request.
+        val preflight = ensureValidAppCheckToken(forceRefresh = false)
+        if (preflight.isFailure) {
+            val err = preflight.exceptionOrNull()
+            Log.w(TAG, "Initial App Check preflight failed; retrying once with forceRefresh=true", err)
+            val retryPreflight = ensureValidAppCheckToken(forceRefresh = true)
+            if (retryPreflight.isFailure) {
+                throw IllegalStateException(userFacingAppCheckMessage(language), retryPreflight.exceptionOrNull() ?: err)
+            }
+        }
+
         try {
             return withTimeout(PRIMARY_TIMEOUT_MS) { block(primary) }
         } catch (e: TimeoutCancellationException) {
@@ -230,10 +242,41 @@ class GeminiTeachingService {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            if (!isTransientAiFailure(e)) throw e
-            Log.w(TAG, "Primary model hit transient error; falling back", e)
+            if (isAppCheckError(e)) {
+                Log.w(TAG, "Primary AI call hit App Check error; forcing one token refresh and retrying", e)
+                val refreshed = ensureValidAppCheckToken(forceRefresh = true)
+                if (refreshed.isSuccess) {
+                    try {
+                        return withTimeout(PRIMARY_TIMEOUT_MS) { block(primary) }
+                    } catch (retryEx: CancellationException) {
+                        throw retryEx
+                    } catch (retryEx: Exception) {
+                        if (isAppCheckError(retryEx)) {
+                            throw IllegalStateException(userFacingAppCheckMessage(language), retryEx)
+                        }
+                        if (!isTransientAiFailure(retryEx)) throw retryEx
+                        Log.w(TAG, "Retry after App Check refresh hit transient error; falling back", retryEx)
+                    }
+                } else {
+                    throw IllegalStateException(userFacingAppCheckMessage(language), refreshed.exceptionOrNull() ?: e)
+                }
+            } else if (!isTransientAiFailure(e)) {
+                throw e
+            } else {
+                Log.w(TAG, "Primary model hit transient error; falling back", e)
+            }
         }
-        return withTimeout(FALLBACK_TIMEOUT_MS) { block(fallback) }
+
+        return try {
+            withTimeout(FALLBACK_TIMEOUT_MS) { block(fallback) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (isAppCheckError(e)) {
+                throw IllegalStateException(userFacingAppCheckMessage(language), e)
+            }
+            throw e
+        }
     }
 
     suspend fun analyzeUploadedPdf(
@@ -260,7 +303,7 @@ class GeminiTeachingService {
             )
         }
 
-        val rawJson = runWithFallback(primaryPdfModel, fallbackPdfModel) { model ->
+        val rawJson = runWithFallback(primaryPdfModel, fallbackPdfModel, language) { model ->
             val buffer = StringBuilder()
             model.generateContentStream(promptContent).collect { chunk ->
                 buffer.append(chunk.text.orEmpty())
@@ -350,7 +393,7 @@ class GeminiTeachingService {
             text(promptText)
         }
 
-        val rawJson = runWithFallback(primaryCourseModel, fallbackCourseModel) { model ->
+        val rawJson = runWithFallback(primaryCourseModel, fallbackCourseModel, language) { model ->
             val buffer = StringBuilder()
             var emittedChars = 0
             model.generateContentStream(requestContent).collect { chunk ->

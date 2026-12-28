@@ -146,7 +146,15 @@ jobs:
           echo "Verified default_web_client_id was generated in $VALUES_XML."
 
       - name: Build debug APK
-        run: ./gradlew :app:assembleDebug --no-build-cache --no-configuration-cache --no-daemon --stacktrace
+        env:
+          FIREBASE_APPCHECK_DEBUG_TOKEN: ${{ secrets.FIREBASE_APPCHECK_DEBUG_TOKEN }}
+        run: |
+          if [ -n "$FIREBASE_APPCHECK_DEBUG_TOKEN" ]; then
+            echo "FIREBASE_APPCHECK_DEBUG_TOKEN secret detected; configuring debug App Check token (value hidden)."
+          else
+            echo "::notice::GitHub Secret FIREBASE_APPCHECK_DEBUG_TOKEN is not set. Physical-phone debug APKs will generate an unregistered local debug token until you add this secret."
+          fi
+          ./gradlew :app:assembleDebug --no-build-cache --no-configuration-cache --no-daemon --stacktrace
 
       - name: Verify generated APK and signing certificate
         run: |

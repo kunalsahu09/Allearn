@@ -49,14 +49,19 @@ import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.SwitchAccount
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -67,7 +72,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -152,11 +160,15 @@ fun HomeScreen(
     onToggleLanguage: () -> Unit,
     onOpenCurriculum: () -> Unit,
     onOpenPdfUpload: () -> Unit,
+    userEmail: String? = null,
+    userDisplayName: String? = null,
+    onSwitchAccount: () -> Unit = {},
     onSignOut: () -> Unit = {},
     syncError: String? = null,
     onDismissSyncError: () -> Unit = {}
 ) {
     val isHi = language == AppLanguage.HINDI
+    var showAccountMenu by remember { mutableStateOf(false) }
     val keyboard = LocalSoftwareKeyboardController.current
     val filteredSuggestions = remember(selectedSubject) {
         if (selectedSubject == Subject.ALL) {
@@ -266,15 +278,95 @@ fun HomeScreen(
                                 tint = MaterialTheme.colorScheme.primary
                             )
                         }
-                        IconButton(
-                            onClick = onSignOut,
-                            modifier = Modifier.testTag("sign_out_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.Logout,
-                                contentDescription = if (isHi) "साइन आउट" else "Sign out",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                        Box {
+                            val initial = (userDisplayName?.firstOrNull() ?: userEmail?.firstOrNull())?.uppercaseChar()
+                            IconButton(
+                                onClick = { showAccountMenu = true },
+                                modifier = Modifier.testTag("account_menu_button")
+                            ) {
+                                if (initial != null) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(30.dp)
+                                            .clip(CircleShape)
+                                            .background(MaterialTheme.colorScheme.secondaryContainer),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = initial.toString(),
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Rounded.AccountCircle,
+                                        contentDescription = if (isHi) "खाता विकल्प" else "Account options",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                            DropdownMenu(
+                                expanded = showAccountMenu,
+                                onDismissRequest = { showAccountMenu = false }
+                            ) {
+                                if (!userDisplayName.isNullOrBlank() || !userEmail.isNullOrBlank()) {
+                                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                                        if (!userDisplayName.isNullOrBlank()) {
+                                            Text(
+                                                text = userDisplayName,
+                                                style = MaterialTheme.typography.titleSmall,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                        if (!userEmail.isNullOrBlank()) {
+                                            Text(
+                                                text = userEmail,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
+                                    HorizontalDivider()
+                                }
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(if (isHi) "Google खाता बदलें" else "Switch Google account")
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Rounded.SwitchAccount,
+                                            contentDescription = null
+                                        )
+                                    },
+                                    onClick = {
+                                        showAccountMenu = false
+                                        onSwitchAccount()
+                                    },
+                                    modifier = Modifier.testTag("switch_account_button")
+                                )
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(if (isHi) "साइन आउट" else "Sign out")
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Rounded.Logout,
+                                            contentDescription = null
+                                        )
+                                    },
+                                    onClick = {
+                                        showAccountMenu = false
+                                        onSignOut()
+                                    },
+                                    modifier = Modifier.testTag("sign_out_button")
+                                )
+                            }
                         }
                     }
                 }

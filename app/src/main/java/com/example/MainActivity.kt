@@ -1,6 +1,8 @@
 package com.example
 
+import android.content.Intent
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -12,9 +14,13 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
@@ -28,6 +34,7 @@ import com.example.data.FirestoreRepository
 import com.example.ui.LearnVisuallyViewModel
 import com.example.ui.auth.AuthScreen
 import com.example.ui.auth.signOutUser
+import com.example.ui.auth.switchGoogleAccount
 import com.example.ui.screens.AdminSyllabusScreen
 import com.example.ui.screens.CurriculumBrowserScreen
 import com.example.ui.screens.ErrorScreen
@@ -55,6 +62,12 @@ internal fun FirebaseAuth.authStateFlow(): Flow<FirebaseUser?> = callbackFlow {
 }
 
 class MainActivity : ComponentActivity() {
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        configureAppCheck(this, intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -68,16 +81,31 @@ class MainActivity : ComponentActivity() {
             val currentUser by auth.authStateFlow()
                 .collectAsStateWithLifecycle(initialValue = auth.currentUser)
             val user = currentUser
+            var skipAutoSignIn by remember { mutableStateOf(false) }
+
+            LaunchedEffect(user?.uid) {
+                if (user != null) {
+                    skipAutoSignIn = false
+                }
+            }
 
             if (user == null) {
                 LearnVisuallyTheme {
                     Surface(modifier = Modifier.fillMaxSize()) {
-                        AuthScreen(onAuthSuccess = { /* authStateFlow updates automatically */ })
+                        AuthScreen(
+                            skipAutoSignIn = skipAutoSignIn,
+                            onAuthSuccess = { skipAutoSignIn = false }
+                        )
                     }
                 }
             } else {
                 key(user.uid) {
-                    AuthenticatedApp(currentUserId = user.uid)
+                    AuthenticatedApp(
+                        currentUserId = user.uid,
+                        currentUserEmail = user.email,
+                        currentUserName = user.displayName,
+                        onExplicitSignOut = { skipAutoSignIn = true }
+                    )
                 }
             }
         }
@@ -85,7 +113,12 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun AuthenticatedApp(currentUserId: String) {
+private fun AuthenticatedApp(
+    currentUserId: String,
+    currentUserEmail: String?,
+    currentUserName: String?,
+    onExplicitSignOut: () -> Unit
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -153,8 +186,21 @@ private fun AuthenticatedApp(currentUserId: String) {
                             onToggleLanguage = viewModel::toggleLanguage,
                             onOpenCurriculum = viewModel::openCurriculumBrowser,
                             onOpenPdfUpload = viewModel::openPdfUpload,
+                            userEmail = currentUserEmail,
+                            userDisplayName = currentUserName,
+                            onSwitchAccount = {
+                                viewModel.voiceController.stop()
+                                switchGoogleAccount(
+                                    context = context,
+                                    scope = scope,
+                                    onSwitchError = { msg ->
+                                        Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                                    }
+                                )
+                            },
                             onSignOut = {
                                 viewModel.voiceController.stop()
+                                onExplicitSignOut()
                                 signOutUser(context, scope)
                             },
                             syncError = syncError,

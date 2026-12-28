@@ -137,7 +137,8 @@ fun onGoogleSignInClicked(
     scope: CoroutineScope,
     onAuthSuccess: () -> Unit,
     onAuthError: (String) -> Unit,
-    onAuthCancelled: () -> Unit = {}
+    onAuthCancelled: () -> Unit = {},
+    clearPreviousStateFirst: Boolean = false
 ) {
     val activity = context.findActivity() ?: run {
         onAuthError("Unable to launch Google Sign-In without an Activity context.")
@@ -156,6 +157,15 @@ fun onGoogleSignInClicked(
 
     scope.launch {
         try {
+            if (clearPreviousStateFirst) {
+                try {
+                    credentialManager.clearCredentialState(ClearCredentialStateRequest())
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w("Auth", "Could not clear cached credential state before chooser: ${e.message}")
+                }
+            }
             val cred = credentialManager.getCredential(activity, request).credential
             if (cred is CustomCredential && cred.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
                 val token = GoogleIdTokenCredential.createFrom(cred.data).idToken
@@ -174,6 +184,31 @@ fun onGoogleSignInClicked(
             onAuthError(e.localizedMessage ?: "Sign in failed. Please try again.")
         }
     }
+}
+
+/**
+ * Lets the currently signed-in user choose a different Google account.
+ * Clears Credential Manager's cached selection before launching GetSignInWithGoogleOption
+ * so the full account chooser appears, while keeping the current Firebase session alive
+ * if the user cancels the chooser.
+ */
+fun switchGoogleAccount(
+    context: Context,
+    scope: CoroutineScope,
+    onSwitchSuccess: () -> Unit = {},
+    onSwitchError: (String) -> Unit = {},
+    onSwitchCancelled: () -> Unit = {}
+) {
+    val credentialManager = CredentialManager.create(context)
+    onGoogleSignInClicked(
+        context = context,
+        credentialManager = credentialManager,
+        scope = scope,
+        onAuthSuccess = onSwitchSuccess,
+        onAuthError = onSwitchError,
+        onAuthCancelled = onSwitchCancelled,
+        clearPreviousStateFirst = true
+    )
 }
 
 fun signOutUser(
@@ -198,6 +233,7 @@ fun signOutUser(
 
 @Composable
 fun AuthScreen(
+    skipAutoSignIn: Boolean = false,
     onAuthSuccess: () -> Unit
 ) {
     val context = LocalContext.current
@@ -205,10 +241,14 @@ fun AuthScreen(
     val credentialManager = remember(context) { CredentialManager.create(context) }
 
     var isLoading by remember { mutableStateOf(false) }
-    var checkingSession by remember { mutableStateOf(true) }
+    var checkingSession by remember(skipAutoSignIn) { mutableStateOf(!skipAutoSignIn) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(skipAutoSignIn) {
+        if (skipAutoSignIn) {
+            checkingSession = false
+            return@LaunchedEffect
+        }
         attemptAutoSignIn(
             context = context,
             credentialManager = credentialManager,
@@ -346,6 +386,23 @@ fun AuthScreen(
                         }
                     }
 
+                    if (skipAutoSignIn && errorMessage.isNullOrBlank()) {
+                        Spacer(modifier = Modifier.height(14.dp))
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = "Signed out. Tap below to choose any Google account.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.padding(10.dp)
+                            )
+                        }
+                    }
+
                     Spacer(modifier = Modifier.height(22.dp))
 
                     Button(
@@ -366,7 +423,8 @@ fun AuthScreen(
                                 },
                                 onAuthCancelled = {
                                     isLoading = false
-                                }
+                                },
+                                clearPreviousStateFirst = skipAutoSignIn
                             )
                         },
                         enabled = !isLoading && !checkingSession,
