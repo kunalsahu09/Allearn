@@ -46,6 +46,8 @@ enum class Subject(
 }
 
 enum class AnimationTemplate(val wireName: String, val labelEnglish: String, val labelHindi: String) {
+    DISTANCE_MOTION("DISTANCE_MOTION", "Distance, Speed & Time", "दूरी, चाल और समय"),
+    GRAVITY_FREE_FALL("GRAVITY_FREE_FALL", "Gravity & Free Fall", "गुरुत्वाकर्षण और मुक्त पतन"),
     NEWTON_ACTION_REACTION("NEWTON_ACTION_REACTION", "Force & Motion Animation", "गति व बल एनीमेशन"),
     HUMAN_HEART("HUMAN_HEART", "Live Heart Model", "जीवित हृदय मॉडल"),
     VOLCANO_ERUPTION("VOLCANO_ERUPTION", "Volcano Eruption", "ज्वालामुखी विस्फोट"),
@@ -58,7 +60,7 @@ enum class AnimationTemplate(val wireName: String, val labelEnglish: String, val
     DIGESTIVE_SYSTEM("DIGESTIVE_SYSTEM", "Digestive Tract Flow", "पाचन तंत्र मार्ग"),
     DYNAMIC_FLOW_DIAGRAM("DYNAMIC_FLOW_DIAGRAM", "Interactive Diagram", "इंटरैक्टिव आरेख");
 
-    val badgeHindi: String get() = labelEnglish
+    val badgeHindi: String get() = labelHindi
 
     fun displayBadge(language: AppLanguage): String =
         if (language == AppLanguage.HINDI) labelHindi else labelEnglish

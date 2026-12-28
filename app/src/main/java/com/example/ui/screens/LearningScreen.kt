@@ -82,6 +82,7 @@ import com.example.data.AppLanguage
 import com.example.data.LessonStep
 import com.example.data.TopicCourse
 import com.example.ui.animations.TopicAnimationStageCard
+import com.example.ui.animations.nextAnimationSpeed
 import com.example.ui.theme.HighlightSpeechBorderDark
 import com.example.ui.theme.HighlightSpeechBorderLight
 import com.example.ui.theme.HighlightSpeechDark
@@ -111,6 +112,7 @@ fun LearningScreen(
     }
     var animationPlaying by remember { mutableStateOf(true) }
     var animationSpeed by remember { mutableFloatStateOf(1f) }
+    var replayTrigger by remember { mutableIntStateOf(0) }
     var isFullScreen by remember { mutableStateOf(false) }
 
     val currentLesson = course.lessons[lessonIndex]
@@ -138,16 +140,20 @@ fun LearningScreen(
             visualSpec = course.visualSpec,
             currentLesson = currentLesson,
             focusIndex = focusNodeIndex,
+            sceneIndex = lessonIndex,
+            sceneCount = course.lessons.size,
+            language = course.language,
             isPlaying = animationPlaying,
             speedMultiplier = animationSpeed,
+            replayTrigger = replayTrigger,
             onTogglePlay = { animationPlaying = !animationPlaying },
-            onCycleSpeed = {
-                animationSpeed = when (animationSpeed) {
-                    0.7f -> 1f
-                    1f -> 1.5f
-                    else -> 0.7f
-                }
+            onReplay = {
+                replayTrigger++
+                animationPlaying = true
             },
+            onPrevScene = { if (lessonIndex > 0) lessonIndex-- },
+            onNextScene = { if (lessonIndex < course.lessons.lastIndex) lessonIndex++ },
+            onCycleSpeed = { animationSpeed = nextAnimationSpeed(animationSpeed) },
             onClose = { isFullScreen = false }
         )
         return
@@ -308,16 +314,20 @@ fun LearningScreen(
                     TopicAnimationStageCard(
                         spec = course.visualSpec,
                         focusIndex = focusNodeIndex,
+                        sceneIndex = lessonIndex,
+                        sceneCount = course.lessons.size,
+                        language = course.language,
                         isPlaying = animationPlaying,
                         speedMultiplier = animationSpeed,
+                        replayTrigger = replayTrigger,
                         onTogglePlay = { animationPlaying = !animationPlaying },
-                        onCycleSpeed = {
-                            animationSpeed = when (animationSpeed) {
-                                0.7f -> 1f
-                                1f -> 1.5f
-                                else -> 0.7f
-                            }
+                        onReplay = {
+                            replayTrigger++
+                            animationPlaying = true
                         },
+                        onPrevScene = { if (lessonIndex > 0) lessonIndex-- },
+                        onNextScene = { if (lessonIndex < course.lessons.lastIndex) lessonIndex++ },
+                        onCycleSpeed = { animationSpeed = nextAnimationSpeed(animationSpeed) },
                         onSelectFocusNode = { focusNodeIndex = it },
                         onOpenFullScreen = { isFullScreen = true }
                     )

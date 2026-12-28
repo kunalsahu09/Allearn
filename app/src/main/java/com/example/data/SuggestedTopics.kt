@@ -2,6 +2,22 @@ package com.example.data
 
 val BEGINNER_SUGGESTED_TOPICS: List<SuggestedTopic> = listOf(
     SuggestedTopic(
+        titleHindi = "Distance, Speed & Time",
+        titleEnglish = "Road Motion & Formula",
+        queryPrompt = "Distance, Speed, and Time with a moving car example (d = v × t)",
+        subject = Subject.PHYSICS,
+        tagHindi = "Motion",
+        template = AnimationTemplate.DISTANCE_MOTION
+    ),
+    SuggestedTopic(
+        titleHindi = "Gravity & Free Fall",
+        titleEnglish = "Falling Objects & Force",
+        queryPrompt = "Gravity and Free Fall acceleration (g = 9.8 m/s², s = ½gt²)",
+        subject = Subject.PHYSICS,
+        tagHindi = "Gravity",
+        template = AnimationTemplate.GRAVITY_FREE_FALL
+    ),
+    SuggestedTopic(
         titleHindi = "Newton's Third Law",
         titleEnglish = "Action & Reaction",
         queryPrompt = "Newton's Third Law of Motion (Action and Reaction)",

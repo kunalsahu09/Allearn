@@ -68,7 +68,7 @@ class GeminiTeachingService {
                 properties = mapOf(
                     "animationTemplate" to Schema.enumeration(
                         values = AnimationTemplate.entries.map { it.wireName },
-                        description = "Choose the SINGLE most accurate animation template. Use DYNAMIC_FLOW_DIAGRAM when no specialized template directly matches."
+                        description = "Choose the SINGLE most scientifically accurate template: DISTANCE_MOTION for distance/speed/time/motion along a road; GRAVITY_FREE_FALL for gravity/free-fall/weight/g; NEWTON_ACTION_REACTION for action-reaction forces; PHOTOSYNTHESIS for plant photosynthesis; HUMAN_HEART for heart/blood circulation; DIGESTIVE_SYSTEM for digestion; VOLCANO_ERUPTION for volcanoes/magma; SOLAR_SYSTEM for planets/orbits; PYTHAGORAS_TRIANGLE for Pythagoras/right triangles; ATOMIC_STRUCTURE for atoms/Bohr shells; SUPPLY_DEMAND_GRAPH for supply/demand/equilibrium; HISTORICAL_TIMELINE for chronological events; DYNAMIC_FLOW_DIAGRAM when no specialized template directly fits."
                     ),
                     "visualTitleHindi" to Schema.string(description = "Short visual title in requested language"),
                     "visualRelationLabel" to Schema.string(description = "Short description of how the parts interact or flow"),
@@ -106,7 +106,7 @@ class GeminiTeachingService {
                                 )
                             )
                         ),
-                        "visualFocusIndex" to Schema.integer()
+                        "visualFocusIndex" to Schema.integer(description = "0-based index (0 to 3) matching the specific animation object/scene explained in this lesson step")
                     ),
                     optionalProperties = listOf("formulaOrEquation", "learningObjective", "textbookDefinition", "additionalKnowledge")
                 )
@@ -159,9 +159,10 @@ class GeminiTeachingService {
             2. Strictly follow CBSE 2026-27 & NCERT accuracy. Never invent fake chapter numbers or claim unsourced trivia is part of the official textbook.
             3. Clearly separate core textbook content (textbookDefinition & explanationHindi) from bonus context (additionalKnowledge).
             4. If an uploaded PDF is provided, ground explanations, definitions, and quiz questions directly in that PDF while keeping its exact meaning.
-            5. Choose the matching animationTemplate ONLY when directly relevant; otherwise use DYNAMIC_FLOW_DIAGRAM with 4-6 accurate topic-specific nodes.
-            6. Keep explanationHindi as 3-5 clear short sentences separated by '.' (English) or '।' (Hindi) for smooth voice highlight playback.
-            7. Generate exactly 4 progressive step-by-step lessons and exactly 5 exam-ready MCQs.
+            5. Before selecting animationTemplate, identify the core objects, actions, forces, measurements, and cause-effect relationships. Select the specialized template ONLY when it accurately demonstrates that exact concept (e.g., DISTANCE_MOTION for distance/speed/time, GRAVITY_FREE_FALL for gravity/falling objects, PHOTOSYNTHESIS for photosynthesis); otherwise use DYNAMIC_FLOW_DIAGRAM with 4-6 accurate, concise nodes.
+            6. Provide exactly 4 visualNodes aligned 1-to-1 with the 4 lesson steps (visualFocusIndex 0, 1, 2, 3) so each scene highlights the exact object/concept currently explained. Keep node labels concise (2-3 words max) in the exact requested language.
+            7. Keep explanationHindi as 3-5 clear short sentences separated by '.' (English) or '।' (Hindi) for smooth voice highlight playback.
+            8. Generate exactly 4 progressive step-by-step lessons and exactly 5 exam-ready MCQs.
             """.trimIndent()
         )
     }

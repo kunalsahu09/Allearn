@@ -775,7 +775,7 @@ private fun SuggestedTopicCard(
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = topic.template.badgeHindi,
+                text = topic.template.labelEnglish,
                 style = MaterialTheme.typography.labelSmall,
                 color = accent,
                 fontWeight = FontWeight.SemiBold,
