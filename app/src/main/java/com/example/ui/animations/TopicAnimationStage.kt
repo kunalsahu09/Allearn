@@ -53,6 +53,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.audio.EducationalCue
 import com.example.data.AnimationTemplate
 import com.example.data.AppLanguage
 import com.example.data.VisualSpec
@@ -60,10 +61,71 @@ import com.example.data.VisualSpec
 private fun cycleDurationFor(template: AnimationTemplate): Float = when (template) {
     AnimationTemplate.DISTANCE_MOTION -> 9f
     AnimationTemplate.GRAVITY_FREE_FALL -> 5.5f
+    AnimationTemplate.PENDULUM_OSCILLATION -> 3.6f
+    AnimationTemplate.SOUND_WAVE -> 4.5f
+    AnimationTemplate.PLANT_ANIMAL_TISSUES -> 8f
     AnimationTemplate.PHOTOSYNTHESIS -> 8f
     AnimationTemplate.DIGESTIVE_SYSTEM -> 9f
     AnimationTemplate.SOLAR_SYSTEM -> 12f
     else -> 7f
+}
+
+/**
+ * Computes a phase bucket for firing subtle, non-distracting educational sound cues
+ * strictly synced with the animation's physical events.
+ */
+@Composable
+fun LaunchedAnimationSoundSync(
+    template: AnimationTemplate,
+    progress: Float,
+    isPlaying: Boolean,
+    onCue: (EducationalCue) -> Unit
+) {
+    val phaseBucket = when (template) {
+        AnimationTemplate.PENDULUM_OSCILLATION -> {
+            // Tick at 0.0 (extreme A) and tock at 0.5 (extreme B)
+            if (progress < 0.08f) 1 else if (progress in 0.48f..0.56f) 2 else 0
+        }
+        AnimationTemplate.HUMAN_HEART -> {
+            // Gentle double lub-dub beat twice per 7s cycle
+            if (progress < 0.08f || progress in 0.50f..0.58f) 1 else 0
+        }
+        AnimationTemplate.GRAVITY_FREE_FALL -> {
+            if (progress in 0.04f..0.12f) 1 else if (progress in 0.78f..0.86f) 2 else 0
+        }
+        AnimationTemplate.DISTANCE_MOTION -> {
+            if (progress in 0.05f..0.12f || progress in 0.44f..0.50f) 1 else 0
+        }
+        AnimationTemplate.SOUND_WAVE -> {
+            if (progress < 0.06f || progress in 0.50f..0.56f) 1 else 0
+        }
+        AnimationTemplate.ATOMIC_STRUCTURE -> {
+            if (progress < 0.06f) 1 else 0
+        }
+        AnimationTemplate.PHOTOSYNTHESIS, AnimationTemplate.PLANT_ANIMAL_TISSUES -> {
+            if (progress < 0.05f) 1 else 0
+        }
+        AnimationTemplate.VOLCANO_ERUPTION -> {
+            if (progress in 0.35f..0.44f) 1 else 0
+        }
+        else -> 0
+    }
+
+    LaunchedEffect(template, phaseBucket, isPlaying) {
+        if (!isPlaying || phaseBucket == 0) return@LaunchedEffect
+        val cue = when (template) {
+            AnimationTemplate.PENDULUM_OSCILLATION -> if (phaseBucket == 1) EducationalCue.PENDULUM_TICK else EducationalCue.PENDULUM_TOCK
+            AnimationTemplate.HUMAN_HEART -> EducationalCue.HEARTBEAT
+            AnimationTemplate.GRAVITY_FREE_FALL -> if (phaseBucket == 1) EducationalCue.FREE_FALL_SWEEP else EducationalCue.IMPACT_SOFT
+            AnimationTemplate.DISTANCE_MOTION -> EducationalCue.ENGINE_PULSE
+            AnimationTemplate.SOUND_WAVE -> EducationalCue.WAVE_PULSE
+            AnimationTemplate.ATOMIC_STRUCTURE -> EducationalCue.ATOM_CHIME
+            AnimationTemplate.PHOTOSYNTHESIS, AnimationTemplate.PLANT_ANIMAL_TISSUES -> EducationalCue.NATURE_BREEZE
+            AnimationTemplate.VOLCANO_ERUPTION -> EducationalCue.VOLCANO_RUMBLE
+            else -> null
+        }
+        if (cue != null) onCue(cue)
+    }
 }
 
 fun nextAnimationSpeed(current: Float): Float = when (current) {
@@ -103,6 +165,12 @@ fun TopicAnimationRenderer(
                 DistanceMotionCanvas(p, e, spec, focusIndex, language, Modifier.fillMaxSize())
             AnimationTemplate.GRAVITY_FREE_FALL ->
                 GravityFreeFallCanvas(p, e, spec, focusIndex, language, Modifier.fillMaxSize())
+            AnimationTemplate.PENDULUM_OSCILLATION ->
+                PendulumOscillationCanvas(p, e, spec, focusIndex, language, Modifier.fillMaxSize())
+            AnimationTemplate.SOUND_WAVE ->
+                SoundWaveCanvas(p, e, spec, focusIndex, language, Modifier.fillMaxSize())
+            AnimationTemplate.PLANT_ANIMAL_TISSUES ->
+                PlantAnimalTissuesCanvas(p, e, spec, focusIndex, language, Modifier.fillMaxSize())
             AnimationTemplate.NEWTON_ACTION_REACTION ->
                 NewtonActionReactionCanvas(p, e, spec, focusIndex, language, Modifier.fillMaxSize())
             AnimationTemplate.HUMAN_HEART ->
@@ -146,6 +214,7 @@ fun TopicAnimationStageCard(
     onCycleSpeed: () -> Unit,
     onSelectFocusNode: (Int) -> Unit,
     onOpenFullScreen: () -> Unit,
+    onSoundCue: (EducationalCue) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val isHi = language == AppLanguage.HINDI
@@ -154,6 +223,13 @@ fun TopicAnimationStageCard(
         speedMultiplier = speedMultiplier,
         cycleDurationSeconds = cycleDurationFor(spec.animationTemplate),
         resetKey = Pair(spec.animationTemplate, replayTrigger)
+    )
+
+    LaunchedAnimationSoundSync(
+        template = spec.animationTemplate,
+        progress = timeline.progress,
+        isPlaying = isPlaying,
+        onCue = onSoundCue
     )
 
     val safeSceneCount = sceneCount.coerceAtLeast(1)

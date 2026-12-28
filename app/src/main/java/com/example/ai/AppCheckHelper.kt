@@ -138,16 +138,22 @@ fun isAppCheckError(throwable: Throwable): Boolean {
 
 fun userFacingAppCheckMessage(language: AppLanguage): String {
     return if (BuildConfig.DEBUG) {
-        if (language == AppLanguage.HINDI) {
-            "Firebase App Check टोकन अमान्य है। इस डिवाइस का Debug App Check टोकन Firebase Console → App Check → Debug tokens में रजिस्टर करें (या AI Studio से ऐप खोलें), फिर फिर से प्रयास करें।"
-        } else {
-            "Firebase App Check token is invalid or not registered. In debug builds, register this device's Logcat debug token in Firebase Console → App Check → Debug tokens (or launch via AI Studio), then try again."
+        when (language) {
+            AppLanguage.HINDI ->
+                "Firebase App Check टोकन अमान्य है। इस डिवाइस का Debug App Check टोकन Firebase Console → App Check → Debug tokens में रजिस्टर करें (या AI Studio से ऐप खोलें), फिर फिर से प्रयास करें।"
+            AppLanguage.BILINGUAL ->
+                "App Check टोकन अमान्य है (Invalid Token)। इस डिवाइस का Debug token Firebase Console → App Check → Debug tokens में रजिस्टर करें या GitHub Secret FIREBASE_APPCHECK_DEBUG_TOKEN जाँचें।"
+            AppLanguage.ENGLISH ->
+                "Firebase App Check token is invalid or not registered. In debug builds, register this device's Logcat debug token in Firebase Console → App Check → Debug tokens (or launch via AI Studio), then try again."
         }
     } else {
-        if (language == AppLanguage.HINDI) {
-            "सुरक्षा सत्यापन (Play Integrity App Check) विफल हुआ। कृपया Google Play से इंस्टॉल किया गया नवीनतम संस्करण उपयोग करें और फिर प्रयास करें।"
-        } else {
-            "App verification failed (Play Integrity App Check). Please ensure this release build is properly registered for Play Integrity and try again."
+        when (language) {
+            AppLanguage.HINDI ->
+                "सुरक्षा सत्यापन (Play Integrity App Check) विफल हुआ। कृपया Google Play से इंस्टॉल किया गया नवीनतम संस्करण उपयोग करें और फिर प्रयास करें।"
+            AppLanguage.BILINGUAL ->
+                "Play Integrity App Check सत्यापन विफल हुआ। कृपया सत्यापित Release build उपयोग करें और फिर से प्रयास करें।"
+            AppLanguage.ENGLISH ->
+                "App verification failed (Play Integrity App Check). Please ensure this release build is properly registered for Play Integrity and try again."
         }
     }
 }

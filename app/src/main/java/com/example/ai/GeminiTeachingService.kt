@@ -51,8 +51,8 @@ class GeminiTeachingService {
 
     private val courseSchema: Schema = Schema.obj(
         properties = mapOf(
-            "topicTitleHindi" to Schema.string(description = "Clear topic title in the requested language"),
-            "topicTitleEnglish" to Schema.string(description = "Short topic subtitle or category in English"),
+            "topicTitleHindi" to Schema.string(description = "Display heading (English in BILINGUAL or ENGLISH mode; Devanagari Hindi in HINDI mode)"),
+            "topicTitleEnglish" to Schema.string(description = "Short concept title/subtitle in English"),
             "subject" to Schema.enumeration(
                 values = listOf(
                     "science", "physics", "chemistry", "biology",
@@ -62,24 +62,24 @@ class GeminiTeachingService {
                 description = "Most relevant academic subject"
             ),
             "difficultyLevel" to Schema.string(description = "Difficulty like Easy/Medium/Hard (or सरल/मध्यम/कठिन)"),
-            "estimatedMinutes" to Schema.integer(description = "Estimated study minutes between 4 and 15"),
-            "shortSummaryHindi" to Schema.string(description = "Concise textbook-aligned chapter summary in the requested language"),
+            "estimatedMinutes" to Schema.integer(description = "Estimated study minutes between 5 and 20"),
+            "shortSummaryHindi" to Schema.string(description = "Comprehensive chapter summary answering what to remember"),
             "visualSpec" to Schema.obj(
                 properties = mapOf(
                     "animationTemplate" to Schema.enumeration(
                         values = AnimationTemplate.entries.map { it.wireName },
-                        description = "Choose the SINGLE most scientifically accurate template: DISTANCE_MOTION for distance/speed/time/motion along a road; GRAVITY_FREE_FALL for gravity/free-fall/weight/g; NEWTON_ACTION_REACTION for action-reaction forces; PHOTOSYNTHESIS for plant photosynthesis; HUMAN_HEART for heart/blood circulation; DIGESTIVE_SYSTEM for digestion; VOLCANO_ERUPTION for volcanoes/magma; SOLAR_SYSTEM for planets/orbits; PYTHAGORAS_TRIANGLE for Pythagoras/right triangles; ATOMIC_STRUCTURE for atoms/Bohr shells; SUPPLY_DEMAND_GRAPH for supply/demand/equilibrium; HISTORICAL_TIMELINE for chronological events; DYNAMIC_FLOW_DIAGRAM when no specialized template directly fits."
+                        description = "Choose the SINGLE most scientifically accurate template: PLANT_ANIMAL_TISSUES for plant/animal tissues (meristematic, parenchyma, xylem, phloem, epithelial, muscular, nervous); PENDULUM_OSCILLATION for simple pendulum/oscillation/time period; SOUND_WAVE for sound waves/compression/rarefaction/wavelength; DISTANCE_MOTION for distance/displacement/speed/velocity/motion along a road; GRAVITY_FREE_FALL for gravity/free-fall/weight/g; NEWTON_ACTION_REACTION for action-reaction forces; PHOTOSYNTHESIS for plant photosynthesis; HUMAN_HEART for heart/blood circulation; DIGESTIVE_SYSTEM for digestion; VOLCANO_ERUPTION for volcanoes/magma; SOLAR_SYSTEM for planets/orbits; PYTHAGORAS_TRIANGLE for Pythagoras/right triangles; ATOMIC_STRUCTURE for atoms/Bohr shells/bonding; SUPPLY_DEMAND_GRAPH for supply/demand/equilibrium; HISTORICAL_TIMELINE for chronological history/civics timelines; DYNAMIC_FLOW_DIAGRAM when no specialized template directly fits."
                     ),
-                    "visualTitleHindi" to Schema.string(description = "Short visual title in requested language"),
-                    "visualRelationLabel" to Schema.string(description = "Short description of how the parts interact or flow"),
+                    "visualTitleHindi" to Schema.string(description = "Short visual title (English in BILINGUAL/ENGLISH mode)"),
+                    "visualRelationLabel" to Schema.string(description = "Short label describing the process/relationship shown"),
                     "cycleMode" to Schema.boolean(description = "True if the diagram represents a repeating cycle"),
                     "visualNodes" to Schema.array(
                         items = Schema.obj(
                             properties = mapOf(
                                 "id" to Schema.string(),
-                                "label" to Schema.string(description = "Short 2-3 word label"),
+                                "label" to Schema.string(description = "Short 2-3 word label (English in BILINGUAL/ENGLISH mode)"),
                                 "subtitle" to Schema.string(description = "Brief 3-6 word explanation or date"),
-                                "badge" to Schema.string(description = "Short badge like 1, 1789, LA, O2, a²"),
+                                "badge" to Schema.string(description = "Short badge like 1, 1789, O2, λ, a²"),
                                 "colorHex" to Schema.string(description = "Hex color like #3B82F6, #10B981, #F59E0B, #8B5CF6, #EF4444, #06B6D4")
                             )
                         )
@@ -90,25 +90,33 @@ class GeminiTeachingService {
                 items = Schema.obj(
                     properties = mapOf(
                         "stepNumber" to Schema.integer(),
-                        "titleHindi" to Schema.string(description = "Friendly lesson heading"),
-                        "learningObjective" to Schema.string(description = "Brief CBSE/NCERT learning objective for this step", nullable = true),
-                        "textbookDefinition" to Schema.string(description = "Exact textbook-style core definition or rule if applicable", nullable = true),
-                        "explanationHindi" to Schema.string(description = "3 to 5 clear short sentences separated by periods (or । for Hindi) for voice highlight"),
+                        "whatWhyHowTag" to Schema.string(description = "Focus tag e.g. '1. What & Why', '2. Important Parts', '3. How It Works', '4. Real Life & Exam Tips'", nullable = true),
+                        "titleHindi" to Schema.string(description = "Clear lesson step heading (English in BILINGUAL/ENGLISH mode)"),
+                        "learningObjective" to Schema.string(description = "Brief syllabus learning objective for this step", nullable = true),
+                        "textbookDefinition" to Schema.string(description = "Accurate textbook-style definition, theorem, or rule", nullable = true),
+                        "explanationHindi" to Schema.string(description = "Detailed 4-6 short sentences separated by '.' (English) or '।' (Hindi) answering What, Why, and How patiently like a great teacher"),
                         "importantPoints" to Schema.array(items = Schema.string()),
-                        "realLifeExampleHindi" to Schema.string(),
-                        "formulaOrEquation" to Schema.string(nullable = true),
+                        "realLifeExampleHindi" to Schema.string(description = "Relatable everyday example explaining the concept visually"),
+                        "formulaOrEquation" to Schema.string(description = "Formula/equation/rule or step-by-step solved example", nullable = true),
+                        "commonMistake" to Schema.string(description = "One common misconception students make and how to avoid it", nullable = true),
+                        "rememberTip" to Schema.string(description = "Short crisp exam memory tip / takeaway", nullable = true),
+                        "conceptCheckQuestion" to Schema.string(description = "Quick thinking question for self-check", nullable = true),
                         "additionalKnowledge" to Schema.string(description = "Optional extra context clearly separated from core textbook content", nullable = true),
                         "keywords" to Schema.array(
                             items = Schema.obj(
                                 properties = mapOf(
-                                    "term" to Schema.string(),
-                                    "simpleMeaningHindi" to Schema.string()
+                                    "term" to Schema.string(description = "Scientific/technical term in English (or Hindi literary term for Hindi subject)"),
+                                    "simpleMeaningHindi" to Schema.string(description = "Simple clear meaning in Hindi (Devanagari) or English")
                                 )
                             )
                         ),
-                        "visualFocusIndex" to Schema.integer(description = "0-based index (0 to 3) matching the specific animation object/scene explained in this lesson step")
+                        "visualFocusIndex" to Schema.integer(description = "0-based index (0 to 3) matching the specific animation object/scene explained in this step")
                     ),
-                    optionalProperties = listOf("formulaOrEquation", "learningObjective", "textbookDefinition", "additionalKnowledge")
+                    optionalProperties = listOf(
+                        "formulaOrEquation", "learningObjective", "textbookDefinition",
+                        "additionalKnowledge", "commonMistake", "rememberTip",
+                        "conceptCheckQuestion", "whatWhyHowTag"
+                    )
                 )
             ),
             "quiz" to Schema.array(
@@ -117,10 +125,10 @@ class GeminiTeachingService {
                         "questionHindi" to Schema.string(),
                         "options" to Schema.array(items = Schema.string()),
                         "correctIndex" to Schema.integer(),
-                        "explanationHindi" to Schema.string()
+                        "explanationHindi" to Schema.string(description = "Explain clearly WHY the answer is correct")
                     )
                 ),
-                description = "Exactly 5 NCERT-style exam preparation MCQ questions"
+                description = "Exactly 5 concept-based exam preparation MCQ questions"
             )
         )
     )
@@ -153,16 +161,25 @@ class GeminiTeachingService {
     private val systemPrompt = content {
         text(
             """
-            You are "LearnVisually AI", an accurate, friendly CBSE/NCERT visual teacher.
-            Rules:
-            1. Write ALL student-facing fields in the EXACT language requested by the prompt (simple clear English OR simple natural Hindi Devanagari script).
-            2. Strictly follow CBSE 2026-27 & NCERT accuracy. Never invent fake chapter numbers or claim unsourced trivia is part of the official textbook.
-            3. Clearly separate core textbook content (textbookDefinition & explanationHindi) from bonus context (additionalKnowledge).
-            4. If an uploaded PDF is provided, ground explanations, definitions, and quiz questions directly in that PDF while keeping its exact meaning.
-            5. Before selecting animationTemplate, identify the core objects, actions, forces, measurements, and cause-effect relationships. Select the specialized template ONLY when it accurately demonstrates that exact concept (e.g., DISTANCE_MOTION for distance/speed/time, GRAVITY_FREE_FALL for gravity/falling objects, PHOTOSYNTHESIS for photosynthesis); otherwise use DYNAMIC_FLOW_DIAGRAM with 4-6 accurate, concise nodes.
-            6. Provide exactly 4 visualNodes aligned 1-to-1 with the 4 lesson steps (visualFocusIndex 0, 1, 2, 3) so each scene highlights the exact object/concept currently explained. Keep node labels concise (2-3 words max) in the exact requested language.
-            7. Keep explanationHindi as 3-5 clear short sentences separated by '.' (English) or '।' (Hindi) for smooth voice highlight playback.
-            8. Generate exactly 4 progressive step-by-step lessons and exactly 5 exam-ready MCQs.
+            You are "LearnVisually AI", a patient, knowledgeable Indian school teacher (expert in Class 9 ICSE/CISCE and CBSE/NCERT curricula).
+            Pedagogical Rules:
+            1. Never give shallow summaries. Across 4 progressive steps, thoroughly answer:
+               (a) What is this concept? (b) Why does it happen? (c) How does it work?
+               (d) Important parts/types/structures (e) Real-life examples (f) What to remember (rememberTip)
+               (g) Common mistakes students make (commonMistake) + conceptCheckQuestion.
+            2. Respect scientific, mathematical, and historical accuracy:
+               - PHYSICS/CHEMISTRY/BIOLOGY: Use accurate SI units, balanced equations, and exact biological names.
+                 For TISSUES, clearly differentiate Plant Tissues (Meristematic, Parenchyma, Collenchyma, Sclerenchyma, Xylem, Phloem) and Animal Tissues (Epithelial, Connective, Muscular, Nervous).
+               - MATHEMATICS: NEVER skip intermediate calculation steps when showing a solution.
+               - HISTORY: Give reliable dates/events and distinguish documented facts from interpretations.
+               - ENGLISH: Show correct English grammar examples/sentences, and explain difficult rules in simple Hindi.
+               - HINDI: Preserve Hindi literary terms (संधि, समास, अलंकार, रस, मुहावरे) and explain them simply.
+            3. Never invent fake textbook chapter numbers or pretend unsourced trivia is verbatim textbook content.
+            4. If an uploaded PDF is provided, ground all explanations, definitions, and MCQs directly in that PDF.
+            5. Animation accuracy: choose a specialized animationTemplate ONLY when it directly demonstrates the concept (e.g., PLANT_ANIMAL_TISSUES for tissues, PENDULUM_OSCILLATION for pendulum, SOUND_WAVE for sound waves, DISTANCE_MOTION for distance/speed/time, GRAVITY_FREE_FALL for gravity). Otherwise choose DYNAMIC_FLOW_DIAGRAM with 4 accurate, concise nodes.
+            6. Provide exactly 4 visualNodes aligned 1-to-1 with the 4 lesson steps (visualFocusIndex 0, 1, 2, 3). Keep node labels crisp (2-3 words).
+            7. Write explanationHindi as 4-6 short, clear, warm sentences separated by '।' (Hindi) or '.' (English) for smooth sentence-by-sentence voice highlighting.
+            8. Generate exactly 4 progressive lessons and 5 concept-based MCQs explaining WHY each answer is right.
             """.trimIndent()
         )
     }
@@ -223,7 +240,6 @@ class GeminiTeachingService {
         language: AppLanguage,
         block: suspend (GenerativeModel) -> T
     ): T {
-        // Proactively ensure an App Check token is available before sending the AI request.
         val preflight = ensureValidAppCheckToken(forceRefresh = false)
         if (preflight.isFailure) {
             val err = preflight.exceptionOrNull()
@@ -285,17 +301,17 @@ class GeminiTeachingService {
         pageCount: Int,
         language: AppLanguage
     ): UploadedPdfIndex {
-        val langInstruction = if (language == AppLanguage.HINDI) {
-            "Write summary in simple Hindi, keeping exact textbook chapter titles accurately from the PDF."
-        } else {
-            "Write everything in clear simple English matching exact titles from the PDF."
+        val langInstruction = when (language) {
+            AppLanguage.HINDI -> "Write summary in simple Hindi, keeping exact textbook chapter titles accurately from the PDF."
+            AppLanguage.BILINGUAL -> "Keep textbook chapter titles and technical terms in English exactly as in the PDF, and write the summary in simple Hindi (Devanagari)."
+            AppLanguage.ENGLISH -> "Write everything in clear simple English matching exact titles from the PDF."
         }
 
         val promptContent: Content = content {
             inlineData(pdfBytes, "application/pdf")
             text(
                 """
-                Read this uploaded NCERT/CBSE textbook PDF ("$fileName").
+                Read this uploaded textbook PDF ("$fileName").
                 Extract the REAL chapters, sections, and key topics actually found inside this PDF.
                 Do NOT invent chapters that are not present in the document.
                 $langInstruction
@@ -351,20 +367,28 @@ class GeminiTeachingService {
         language: AppLanguage,
         curriculumContext: CurriculumContext? = null,
         pdfBytes: ByteArray? = null,
+        reExplainMode: Boolean = false,
         onStreamProgress: (Int) -> Unit = {}
     ): TopicCourse {
-        val langRule = if (language == AppLanguage.HINDI) {
-            "LANGUAGE: Write ALL student-facing explanations, titles, objectives, definitions, additionalKnowledge, examples, visual node labels, and quiz questions in simple, warm, natural Hindi (Devanagari script). Keep scientific symbols/formulas standard."
-        } else {
-            "LANGUAGE: Write ALL student-facing explanations, titles, objectives, definitions, additionalKnowledge, examples, visual node labels, and quiz questions in clear, simple, friendly English."
+        val langRule = when (language) {
+            AppLanguage.BILINGUAL -> """
+                BILINGUAL LANGUAGE RULE (VERY IMPORTANT):
+                - WRITTEN HEADINGS, SCIENTIFIC TERMS, FORMULAS, VISUAL TITLES, VISUAL NODE LABELS, KEYWORD TERMS, AND LESSON TITLES MUST BE IN ENGLISH (e.g., "Distance and Displacement", "Meristematic Tissue", "d = v × t").
+                - DETAILED EXPLANATIONS (explanationHindi), realLifeExampleHindi, simpleMeaningHindi, commonMistake, rememberTip, shortSummaryHindi, and quiz explanationHindi MUST BE IN SIMPLE, NATURAL HINDI (Devanagari script), while keeping important English scientific terminology in English inside the Hindi sentences (e.g. "Distance का मतलब है तय किया गया कुल रास्ता।").
+                - For English subject lessons, keep grammar sentences/examples in English and explain the rule simply in Hindi.
+                - For Hindi subject lessons, preserve Hindi literary terms (संधि, समास, अलंकार) and explain them simply in Hindi.
+            """.trimIndent()
+            AppLanguage.HINDI -> "LANGUAGE: Write ALL student-facing explanations, titles, objectives, definitions, examples, commonMistake, rememberTip, visual node labels, and quiz questions in simple, natural Hindi (Devanagari script). Keep scientific symbols/formulas standard."
+            AppLanguage.ENGLISH -> "LANGUAGE: Write ALL student-facing explanations, titles, objectives, definitions, examples, commonMistake, rememberTip, visual node labels, and quiz questions in clear, simple, friendly English."
         }
 
         val contextBlock = buildString {
             if (curriculumContext != null) {
-                appendLine("OFFICIAL CURRICULUM CONTEXT:")
+                appendLine("CURRICULUM CONTEXT:")
+                appendLine("- Board: ${curriculumContext.board}")
                 appendLine("- Academic Session: ${curriculumContext.academicSession}")
                 curriculumContext.classLevel?.let { appendLine("- Class: $it") }
-                curriculumContext.textbookTitle?.let { appendLine("- Prescribed NCERT Textbook: $it") }
+                curriculumContext.textbookTitle?.let { appendLine("- Reference Textbook: $it") }
                 curriculumContext.chapterTitle?.let { appendLine("- Chapter: $it") }
                 curriculumContext.topicTitle?.let { appendLine("- Specific Topic: $it") }
                 if (curriculumContext.isFromUploadedPdf) {
@@ -374,16 +398,20 @@ class GeminiTeachingService {
             if (selectedSubject != Subject.ALL) {
                 appendLine("- Subject focus: ${selectedSubject.labelEnglish}")
             }
+            if (reExplainMode) {
+                appendLine("- IMPORTANT: The student did NOT fully understand the previous explanation! Re-explain using a COMPLETELY NEW, simpler everyday analogy, slower step-by-step reasoning, and crystal-clear examples.")
+            }
         }
 
         val promptText = """
             $langRule
-            Topic to teach visually: "$topicQuery"
+            Topic to teach deeply and visually: "$topicQuery"
             $contextBlock
             Requirements:
-            - Clearly provide textbookDefinition (official concept) and keep extra facts strictly inside additionalKnowledge.
-            - Include a concise CBSE/NCERT learningObjective on each lesson step.
-            - Build 4 progressive lessons, an accurate visualSpec animation, chapter summary, and 5 exam-ready MCQs.
+            - Structure 4 progressive steps covering: (1) What is this concept & Why it matters, (2) Important parts/types/structure, (3) How it works step-by-step with formula/proof, (4) Real-life application & exam mastery.
+            - Include textbookDefinition, formulaOrEquation (show intermediate steps in Maths!), commonMistake, rememberTip, conceptCheckQuestion, and additionalKnowledge.
+            - Pick the most scientifically accurate animationTemplate and 4 aligned visualNodes.
+            - Generate 5 concept-based exam MCQs explaining WHY each answer is correct.
         """.trimIndent()
 
         val requestContent: Content = content {
@@ -409,7 +437,7 @@ class GeminiTeachingService {
 
         if (rawJson.isBlank()) {
             throw IllegalStateException(
-                if (language == AppLanguage.HINDI) "AI ने खाली उत्तर दिया। कृपया फिर प्रयास करें।"
+                if (language.usesHindiExplanation) "AI ने खाली उत्तर दिया। कृपया फिर प्रयास करें।"
                 else "AI returned an empty response. Please try again."
             )
         }

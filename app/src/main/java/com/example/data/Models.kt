@@ -2,11 +2,31 @@ package com.example.data
 
 enum class AppLanguage(val code: String, val label: String) {
     ENGLISH("en", "EN"),
-    HINDI("hi", "हिन्दी");
+    HINDI("hi", "हिन्दी"),
+    BILINGUAL("bi", "EN+हिं");
+
+    val usesHindiExplanation: Boolean
+        get() = this == HINDI || this == BILINGUAL
+
+    val usesEnglishLabels: Boolean
+        get() = this == ENGLISH || this == BILINGUAL
+
+    val firestoreCode: String
+        get() = if (usesHindiExplanation) "hi" else "en"
 
     companion object {
         fun fromCode(code: String): AppLanguage =
-            entries.firstOrNull { it.code == code } ?: ENGLISH
+            entries.firstOrNull { it.code == code } ?: BILINGUAL
+    }
+}
+
+enum class CurriculumBoard(val id: String, val label: String, val subtitle: String) {
+    ICSE("icse", "ICSE", "CISCE • Class 9 Starter Map"),
+    CBSE("cbse", "CBSE", "NCERT • 2026–27 Session");
+
+    companion object {
+        fun fromId(id: String): CurriculumBoard =
+            entries.firstOrNull { it.id.equals(id, ignoreCase = true) } ?: CBSE
     }
 }
 
@@ -48,8 +68,11 @@ enum class Subject(
 enum class AnimationTemplate(val wireName: String, val labelEnglish: String, val labelHindi: String) {
     DISTANCE_MOTION("DISTANCE_MOTION", "Distance, Speed & Time", "दूरी, चाल और समय"),
     GRAVITY_FREE_FALL("GRAVITY_FREE_FALL", "Gravity & Free Fall", "गुरुत्वाकर्षण और मुक्त पतन"),
+    PENDULUM_OSCILLATION("PENDULUM_OSCILLATION", "Simple Pendulum & Energy", "सरल लोलक व ऊर्जा"),
+    SOUND_WAVE("SOUND_WAVE", "Sound Wave (C & R)", "ध्वनि तरंग (संपीड़न/विरलन)"),
     NEWTON_ACTION_REACTION("NEWTON_ACTION_REACTION", "Force & Motion Animation", "गति व बल एनीमेशन"),
     HUMAN_HEART("HUMAN_HEART", "Live Heart Model", "जीवित हृदय मॉडल"),
+    PLANT_ANIMAL_TISSUES("PLANT_ANIMAL_TISSUES", "Plant & Animal Tissues", "पादप व जंतु ऊतक"),
     VOLCANO_ERUPTION("VOLCANO_ERUPTION", "Volcano Eruption", "ज्वालामुखी विस्फोट"),
     HISTORICAL_TIMELINE("HISTORICAL_TIMELINE", "Historical Timeline", "ऐतिहासिक समयरेखा"),
     PYTHAGORAS_TRIANGLE("PYTHAGORAS_TRIANGLE", "Geometry Animation", "ज्यामितीय एनीमेशन"),
@@ -74,17 +97,19 @@ enum class AnimationTemplate(val wireName: String, val labelEnglish: String, val
 
 data class CurriculumContext(
     val academicSession: String = "2026–27",
+    val board: String = "CBSE",
     val classLevel: Int? = null,
     val textbookTitle: String? = null,
     val chapterTitle: String? = null,
     val topicTitle: String? = null,
     val isFromUploadedPdf: Boolean = false,
-    val pdfFileName: String? = null
+    val pdfFileName: String? = null,
+    val learningModeCode: String = AppLanguage.BILINGUAL.code
 ) {
     fun sourceBadge(language: AppLanguage): String = when {
         isFromUploadedPdf -> if (language == AppLanguage.HINDI) "अपलोडेड PDF से" else "From Uploaded PDF"
         textbookTitle != null && classLevel != null ->
-            if (language == AppLanguage.HINDI) "NCERT कक्षा $classLevel ($academicSession)" else "NCERT Class $classLevel ($academicSession)"
+            if (language == AppLanguage.HINDI) "$board कक्षा $classLevel ($academicSession)" else "$board Class $classLevel ($academicSession)"
         else -> if (language == AppLanguage.HINDI) "AI विज़ुअल पाठ" else "AI Visual Lesson"
     }
 }
@@ -121,7 +146,11 @@ data class LessonStep(
     val visualFocusIndex: Int,
     val learningObjective: String? = null,
     val textbookDefinition: String? = null,
-    val additionalKnowledge: String? = null
+    val additionalKnowledge: String? = null,
+    val commonMistake: String? = null,
+    val rememberTip: String? = null,
+    val conceptCheckQuestion: String? = null,
+    val whatWhyHowTag: String? = null
 )
 
 data class QuizQuestion(
@@ -143,10 +172,14 @@ data class TopicCourse(
     val visualSpec: VisualSpec,
     val lessons: List<LessonStep>,
     val quiz: List<QuizQuestion>,
-    val language: AppLanguage = AppLanguage.ENGLISH,
+    val language: AppLanguage = AppLanguage.BILINGUAL,
     val curriculumContext: CurriculumContext? = null,
     val createdAtMillis: Long = System.currentTimeMillis()
-)
+) {
+    /** Language-independent key so bookmarks/completion/revision stay consistent across EN/HI/EN+हिं. */
+    val progressKey: String
+        get() = normalizeProgressKey(id, subject.id, topicTitleEnglish)
+}
 
 data class SuggestedTopic(
     val titleHindi: String,
@@ -166,7 +199,37 @@ data class CachedTopicSummary(
     val lastScore: Int?,
     val totalQuestions: Int,
     val updatedAtMillis: Long
-)
+) {
+    val progressKey: String
+        get() = normalizeProgressKey(id, subject.id, topicTitleEnglish)
+}
+
+private val LANG_SEGMENT_REGEX = Regex("^([a-z_]+)_(en|hi|bi)_(.+)$")
+
+fun normalizeProgressKey(rawId: String, subjectId: String = "", titleEnglish: String = ""): String {
+    val match = LANG_SEGMENT_REGEX.matchEntire(rawId)
+    if (match != null) {
+        return "${match.groupValues[1]}_${match.groupValues[3]}"
+    }
+    val slug = titleEnglish.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_')
+    if (subjectId.isNotBlank() && slug.isNotBlank()) {
+        return "${subjectId}_$slug"
+    }
+    return rawId
+}
+
+private val BOARD_PREFIX_REGEX = Regex("^\\[(ICSE|CBSE)]\\s*(.+)$", RegexOption.IGNORE_CASE)
+
+fun formatTextbookTitleWithBoard(board: CurriculumBoard, textbookTitle: String): String {
+    val stripped = stripBoardPrefix(textbookTitle).trim()
+    return "[${board.label}] $stripped".take(200)
+}
+
+fun stripBoardPrefix(textbookTitle: String): String =
+    BOARD_PREFIX_REGEX.matchEntire(textbookTitle.trim())?.groupValues?.get(2) ?: textbookTitle.trim()
+
+fun extractBoardFromTextbookTitle(textbookTitle: String): String =
+    BOARD_PREFIX_REGEX.matchEntire(textbookTitle.trim())?.groupValues?.get(1)?.uppercase() ?: CurriculumBoard.CBSE.label
 
 data class CustomSyllabusItem(
     val id: String,
@@ -177,7 +240,28 @@ data class CustomSyllabusItem(
     val chapterNumber: Int,
     val chapterTitle: String,
     val topicTitle: String
+) {
+    val boardLabel: String
+        get() = extractBoardFromTextbookTitle(textbookTitle)
+
+    val displayTextbookTitle: String
+        get() = stripBoardPrefix(textbookTitle)
+}
+
+data class AudioPreferences(
+    val masterSoundEnabled: Boolean = true,
+    val sfxVolume: Float = 0.35f,
+    val narrationVolume: Float = 0.90f
 )
+
+data class LearningProgressData(
+    val completedTopicIds: Set<String> = emptySet(),
+    val bookmarkedTopicIds: Set<String> = emptySet(),
+    val needsRevisionTopicIds: Set<String> = emptySet()
+) {
+    val totalCount: Int
+        get() = completedTopicIds.size + bookmarkedTopicIds.size + needsRevisionTopicIds.size
+}
 
 sealed interface AppScreen {
     data object Home : AppScreen

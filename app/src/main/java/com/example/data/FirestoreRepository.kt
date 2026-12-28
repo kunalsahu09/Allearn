@@ -310,6 +310,10 @@ class FirestoreRepository(
                 "learningObjective" to step.learningObjective?.take(500),
                 "textbookDefinition" to step.textbookDefinition?.take(1500),
                 "additionalKnowledge" to step.additionalKnowledge?.take(1500),
+                "commonMistake" to step.commonMistake?.take(1000),
+                "rememberTip" to step.rememberTip?.take(800),
+                "conceptCheckQuestion" to step.conceptCheckQuestion?.take(800),
+                "whatWhyHowTag" to step.whatWhyHowTag?.take(100),
                 "visualFocusIndex" to step.visualFocusIndex,
                 "keywords" to step.keywords.take(20).map { kw ->
                     mapOf(
@@ -329,15 +333,17 @@ class FirestoreRepository(
             )
         }
 
-        val ctxMap = course.curriculumContext?.let { c ->
+        val ctxMap = (course.curriculumContext ?: CurriculumContext(learningModeCode = course.language.code)).let { c ->
             mapOf(
                 "academicSession" to c.academicSession.take(20),
+                "board" to c.board.take(20),
                 "classLevel" to c.classLevel,
                 "textbookTitle" to c.textbookTitle?.take(200),
                 "chapterTitle" to c.chapterTitle?.take(200),
                 "topicTitle" to c.topicTitle?.take(300),
                 "isFromUploadedPdf" to c.isFromUploadedPdf,
-                "pdfFileName" to c.pdfFileName?.take(200)
+                "pdfFileName" to c.pdfFileName?.take(200),
+                "learningModeCode" to course.language.code
             ).filterValues { it != null }
         }
 
@@ -349,7 +355,7 @@ class FirestoreRepository(
             "difficultyLevel" to course.difficultyLevel.trim().take(80).ifBlank { "Easy" },
             "estimatedMinutes" to course.estimatedMinutes.coerceIn(1, 120),
             "shortSummaryHindi" to course.shortSummaryHindi.take(4000),
-            "languageCode" to if (course.language == AppLanguage.HINDI) "hi" else "en",
+            "languageCode" to course.language.firestoreCode,
             "animationTemplate" to course.visualSpec.animationTemplate.wireName.take(80),
             "visualSpec" to visualMap,
             "lessons" to lessonsList,
@@ -417,7 +423,11 @@ class FirestoreRepository(
                 visualFocusIndex = (l["visualFocusIndex"] as? Number)?.toInt() ?: idx,
                 learningObjective = l["learningObjective"] as? String,
                 textbookDefinition = l["textbookDefinition"] as? String,
-                additionalKnowledge = l["additionalKnowledge"] as? String
+                additionalKnowledge = l["additionalKnowledge"] as? String,
+                commonMistake = l["commonMistake"] as? String,
+                rememberTip = l["rememberTip"] as? String,
+                conceptCheckQuestion = l["conceptCheckQuestion"] as? String,
+                whatWhyHowTag = l["whatWhyHowTag"] as? String
             )
         }
         if (lessons.isEmpty()) return null
@@ -438,17 +448,24 @@ class FirestoreRepository(
         val ctx = ctxRaw?.let { c ->
             CurriculumContext(
                 academicSession = c["academicSession"] as? String ?: "2026–27",
+                board = c["board"] as? String ?: "CBSE",
                 classLevel = (c["classLevel"] as? Number)?.toInt(),
                 textbookTitle = c["textbookTitle"] as? String,
                 chapterTitle = c["chapterTitle"] as? String,
                 topicTitle = c["topicTitle"] as? String,
                 isFromUploadedPdf = c["isFromUploadedPdf"] as? Boolean ?: false,
-                pdfFileName = c["pdfFileName"] as? String
+                pdfFileName = c["pdfFileName"] as? String,
+                learningModeCode = c["learningModeCode"] as? String ?: (data["languageCode"] as? String ?: "bi")
             )
         }
 
         val updated = doc.getTimestamp("updatedAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
             ?: Timestamp.now()
+
+        val resolvedLang = AppLanguage.fromCode(
+            ctx?.learningModeCode?.takeIf { it.isNotBlank() }
+                ?: (data["languageCode"] as? String ?: "bi")
+        )
 
         return TopicCourse(
             id = doc.id,
@@ -472,7 +489,7 @@ class FirestoreRepository(
             ),
             lessons = lessons,
             quiz = quiz,
-            language = AppLanguage.fromCode(data["languageCode"] as? String ?: "en"),
+            language = resolvedLang,
             curriculumContext = ctx,
             createdAtMillis = updated.toDate().time
         )

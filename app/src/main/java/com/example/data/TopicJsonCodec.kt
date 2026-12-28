@@ -9,7 +9,7 @@ object TopicJsonCodec {
         rawJson: String,
         queryText: String,
         requestedSubject: Subject,
-        language: AppLanguage = AppLanguage.ENGLISH,
+        language: AppLanguage = AppLanguage.BILINGUAL,
         curriculumContext: CurriculumContext? = null
     ): TopicCourse {
         val json = JSONObject(rawJson)
@@ -24,12 +24,12 @@ object TopicJsonCodec {
         }
         val difficulty = json.optString("difficultyLevel", if (language == AppLanguage.HINDI) "आसान" else "Easy")
             .ifBlank { if (language == AppLanguage.HINDI) "आसान" else "Easy" }
-        val minutes = json.optInt("estimatedMinutes", 6).coerceIn(2, 30)
+        val minutes = json.optInt("estimatedMinutes", 8).coerceIn(2, 35)
         val summaryHindi = json.optString("shortSummaryHindi").ifBlank {
-            if (language == AppLanguage.HINDI) {
-                "इस पाठ में हमने $titleHindi के मुख्य सिद्धांतों और व्यावहारिक उपयोग को समझा।"
+            if (language.usesHindiExplanation) {
+                "इस पाठ में हमने $titleEnglish के मुख्य सिद्धांत, कारण, वास्तविक उदाहरण और याद रखने योग्य बातें समझीं।"
             } else {
-                "In this lesson, we explored the core concepts and real-world applications of $titleHindi."
+                "In this lesson, we explored the core concepts and real-world applications of $titleEnglish."
             }
         }
 
@@ -84,7 +84,7 @@ object TopicJsonCodec {
                 add(
                     LessonStep(
                         stepNumber = l.optInt("stepNumber", i + 1),
-                        titleHindi = l.optString("titleHindi", if (language == AppLanguage.HINDI) "पाठ ${i + 1}" else "Lesson ${i + 1}"),
+                        titleHindi = l.optString("titleHindi", if (language == AppLanguage.HINDI) "पाठ ${i + 1}" else "Step ${i + 1}"),
                         explanationHindi = l.optString("explanationHindi", ""),
                         importantPoints = pts,
                         realLifeExampleHindi = l.optString("realLifeExampleHindi", ""),
@@ -93,7 +93,11 @@ object TopicJsonCodec {
                         visualFocusIndex = l.optInt("visualFocusIndex", i),
                         learningObjective = cleanOptional("learningObjective"),
                         textbookDefinition = cleanOptional("textbookDefinition"),
-                        additionalKnowledge = cleanOptional("additionalKnowledge")
+                        additionalKnowledge = cleanOptional("additionalKnowledge"),
+                        commonMistake = cleanOptional("commonMistake"),
+                        rememberTip = cleanOptional("rememberTip"),
+                        conceptCheckQuestion = cleanOptional("conceptCheckQuestion"),
+                        whatWhyHowTag = cleanOptional("whatWhyHowTag")
                     )
                 )
             }
@@ -127,14 +131,16 @@ object TopicJsonCodec {
         val parsedCtx = json.optJSONObject("curriculumContext")?.let { c ->
             CurriculumContext(
                 academicSession = c.optString("academicSession", "2026–27"),
+                board = c.optString("board", "CBSE").ifBlank { "CBSE" },
                 classLevel = c.optInt("classLevel", 0).takeIf { it > 0 },
                 textbookTitle = c.optString("textbookTitle").takeIf { it.isNotBlank() },
                 chapterTitle = c.optString("chapterTitle").takeIf { it.isNotBlank() },
                 topicTitle = c.optString("topicTitle").takeIf { it.isNotBlank() },
                 isFromUploadedPdf = c.optBoolean("isFromUploadedPdf", false),
-                pdfFileName = c.optString("pdfFileName").takeIf { it.isNotBlank() }
+                pdfFileName = c.optString("pdfFileName").takeIf { it.isNotBlank() },
+                learningModeCode = c.optString("learningModeCode", storedLang.code)
             )
-        } ?: curriculumContext
+        } ?: curriculumContext?.copy(learningModeCode = storedLang.code)
 
         val stableId = "${parsedSubject.id}_${storedLang.code}_${titleEnglish.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_').ifBlank { queryText.hashCode().toString() }}"
 
@@ -178,12 +184,14 @@ object TopicJsonCodec {
                 "curriculumContext",
                 JSONObject().apply {
                     put("academicSession", c.academicSession)
+                    put("board", c.board)
                     put("classLevel", c.classLevel ?: 0)
                     put("textbookTitle", c.textbookTitle ?: "")
                     put("chapterTitle", c.chapterTitle ?: "")
                     put("topicTitle", c.topicTitle ?: "")
                     put("isFromUploadedPdf", c.isFromUploadedPdf)
                     put("pdfFileName", c.pdfFileName ?: "")
+                    put("learningModeCode", c.learningModeCode)
                 }
             )
         }
@@ -221,6 +229,10 @@ object TopicJsonCodec {
                     put("learningObjective", l.learningObjective ?: "")
                     put("textbookDefinition", l.textbookDefinition ?: "")
                     put("additionalKnowledge", l.additionalKnowledge ?: "")
+                    put("commonMistake", l.commonMistake ?: "")
+                    put("rememberTip", l.rememberTip ?: "")
+                    put("conceptCheckQuestion", l.conceptCheckQuestion ?: "")
+                    put("whatWhyHowTag", l.whatWhyHowTag ?: "")
                     put("visualFocusIndex", l.visualFocusIndex)
                     val kwArr = JSONArray()
                     l.keywords.forEach { kw ->

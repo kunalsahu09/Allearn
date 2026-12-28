@@ -144,6 +144,9 @@ private fun AuthenticatedApp(
     val appLanguage by viewModel.appLanguage.collectAsStateWithLifecycle()
     val academicSession by viewModel.academicSession.collectAsStateWithLifecycle()
     val selectedClassLevel by viewModel.selectedClassLevel.collectAsStateWithLifecycle()
+    val selectedBoard by viewModel.selectedBoard.collectAsStateWithLifecycle()
+    val audioPreferences by viewModel.audioPreferences.collectAsStateWithLifecycle()
+    val learningProgress by viewModel.learningProgress.collectAsStateWithLifecycle()
     val customSyllabusEntries by viewModel.customSyllabusEntries.collectAsStateWithLifecycle()
     val uploadedPdfIndex by viewModel.uploadedPdfIndex.collectAsStateWithLifecycle()
     val isAnalyzingPdf by viewModel.isAnalyzingPdf.collectAsStateWithLifecycle()
@@ -175,6 +178,9 @@ private fun AuthenticatedApp(
                             language = appLanguage,
                             academicSession = academicSession,
                             selectedClassLevel = selectedClassLevel,
+                            selectedBoard = selectedBoard,
+                            learningProgress = learningProgress,
+                            masterSoundEnabled = audioPreferences.masterSoundEnabled,
                             onQueryChanged = viewModel::onQueryChanged,
                             onSubjectSelected = viewModel::onSubjectSelected,
                             onStartLearning = { query, subject ->
@@ -184,6 +190,7 @@ private fun AuthenticatedApp(
                             onDeleteRecent = viewModel::deleteCachedTopic,
                             onToggleDarkMode = viewModel::toggleDarkMode,
                             onToggleLanguage = viewModel::toggleLanguage,
+                            onToggleMasterSound = viewModel::toggleMasterSound,
                             onOpenCurriculum = viewModel::openCurriculumBrowser,
                             onOpenPdfUpload = viewModel::openPdfUpload,
                             userEmail = currentUserEmail,
@@ -212,8 +219,10 @@ private fun AuthenticatedApp(
                         CurriculumBrowserScreen(
                             academicSession = academicSession,
                             selectedClassLevel = selectedClassLevel,
+                            selectedBoard = selectedBoard,
                             customEntries = customSyllabusEntries,
                             language = appLanguage,
+                            onBoardSelected = viewModel::onBoardSelected,
                             onSessionSelected = viewModel::onAcademicSessionSelected,
                             onClassSelected = viewModel::onClassLevelSelected,
                             onBack = viewModel::goHome,
@@ -244,6 +253,7 @@ private fun AuthenticatedApp(
 
                     is AppScreen.AdminSyllabus -> {
                         AdminSyllabusScreen(
+                            initialBoard = selectedBoard,
                             customEntries = customSyllabusEntries,
                             onAddEntry = viewModel::addCustomSyllabusEntry,
                             onDeleteEntry = viewModel::deleteCustomSyllabusEntry,
@@ -262,15 +272,33 @@ private fun AuthenticatedApp(
                     }
 
                     is AppScreen.Learning -> {
+                        val course = currentScreen.course
                         LearningScreen(
-                            course = currentScreen.course,
+                            course = course,
                             initialLessonIndex = currentScreen.initialLessonIndex,
                             voiceState = voiceState,
                             voiceController = viewModel.voiceController,
+                            audioPreferences = audioPreferences,
+                            isBookmarked = course.progressKey in learningProgress.bookmarkedTopicIds,
+                            isCompleted = course.progressKey in learningProgress.completedTopicIds,
+                            needsRevision = course.progressKey in learningProgress.needsRevisionTopicIds,
                             isDarkMode = isDarkMode,
                             onToggleDarkMode = viewModel::toggleDarkMode,
+                            onToggleMasterSound = viewModel::toggleMasterSound,
+                            onSfxVolumeChange = viewModel::setSfxVolume,
+                            onNarrationVolumeChange = viewModel::setNarrationVolume,
+                            onToggleBookmark = { viewModel.toggleBookmark(course.progressKey) },
+                            onToggleCompleted = {
+                                viewModel.setTopicCompleted(
+                                    course.progressKey,
+                                    course.progressKey !in learningProgress.completedTopicIds
+                                )
+                            },
+                            onToggleNeedsRevision = { viewModel.toggleNeedsRevision(course.progressKey) },
+                            onReExplain = { viewModel.reExplainTopic(course) },
+                            onSoundCue = viewModel::playSoundCue,
                             onBackHome = viewModel::goHome,
-                            onStartQuiz = { viewModel.openQuiz(currentScreen.course) }
+                            onStartQuiz = { viewModel.openQuiz(course) }
                         )
                     }
 
@@ -282,7 +310,8 @@ private fun AuthenticatedApp(
                                 viewModel.saveQuizScore(currentScreen.course, score, total)
                             },
                             onReviseTopic = { viewModel.reviseTopic(currentScreen.course) },
-                            onGoHome = viewModel::goHome
+                            onGoHome = viewModel::goHome,
+                            onSoundCue = viewModel::playSoundCue
                         )
                     }
 

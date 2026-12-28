@@ -32,21 +32,31 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Bookmark
+import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.CheckCircleOutline
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Functions
+import androidx.compose.material.icons.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.Quiz
 import androidx.compose.material.icons.rounded.Replay
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Summarize
 import androidx.compose.material.icons.rounded.TrackChanges
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Verified
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -55,7 +65,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
@@ -78,7 +90,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.audio.EducationalCue
 import com.example.data.AppLanguage
+import com.example.data.AudioPreferences
 import com.example.data.LessonStep
 import com.example.data.TopicCourse
 import com.example.ui.animations.TopicAnimationStageCard
@@ -100,8 +114,20 @@ fun LearningScreen(
     initialLessonIndex: Int,
     voiceState: VoiceUiState,
     voiceController: HindiVoiceController,
+    audioPreferences: AudioPreferences = AudioPreferences(),
+    isBookmarked: Boolean = false,
+    isCompleted: Boolean = false,
+    needsRevision: Boolean = false,
     isDarkMode: Boolean,
     onToggleDarkMode: () -> Unit,
+    onToggleMasterSound: () -> Unit = {},
+    onSfxVolumeChange: (Float) -> Unit = {},
+    onNarrationVolumeChange: (Float) -> Unit = {},
+    onToggleBookmark: () -> Unit = {},
+    onToggleCompleted: () -> Unit = {},
+    onToggleNeedsRevision: () -> Unit = {},
+    onReExplain: () -> Unit = {},
+    onSoundCue: (EducationalCue) -> Unit = {},
     onBackHome: () -> Unit,
     onStartQuiz: () -> Unit
 ) {
@@ -114,6 +140,7 @@ fun LearningScreen(
     var animationSpeed by remember { mutableFloatStateOf(1f) }
     var replayTrigger by remember { mutableIntStateOf(0) }
     var isFullScreen by remember { mutableStateOf(false) }
+    var showAudioControls by remember { mutableStateOf(false) }
 
     val currentLesson = course.lessons[lessonIndex]
     var focusNodeIndex by remember(lessonIndex, course.id) {
@@ -122,6 +149,7 @@ fun LearningScreen(
 
     val isLastLesson = lessonIndex == course.lessons.lastIndex
     val isHi = course.language == AppLanguage.HINDI
+    val isHindiExplained = course.language.usesHindiExplanation
 
     LaunchedEffect(lessonIndex, course.id, course.language) {
         voiceController.loadText(currentLesson.explanationHindi, course.language)
@@ -154,7 +182,8 @@ fun LearningScreen(
             onPrevScene = { if (lessonIndex > 0) lessonIndex-- },
             onNextScene = { if (lessonIndex < course.lessons.lastIndex) lessonIndex++ },
             onCycleSpeed = { animationSpeed = nextAnimationSpeed(animationSpeed) },
-            onClose = { isFullScreen = false }
+            onClose = { isFullScreen = false },
+            onSoundCue = onSoundCue
         )
         return
     }
@@ -225,12 +254,121 @@ fun LearningScreen(
                     }
                 }
             }
+            IconButton(
+                onClick = onToggleBookmark,
+                modifier = Modifier.testTag("bookmark_topic_button")
+            ) {
+                Icon(
+                    imageVector = if (isBookmarked) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
+                    contentDescription = if (isBookmarked) "Remove bookmark" else "Bookmark topic",
+                    tint = if (isBookmarked) Color(0xFFF59E0B) else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            IconButton(
+                onClick = onToggleCompleted,
+                modifier = Modifier.testTag("complete_topic_button")
+            ) {
+                Icon(
+                    imageVector = if (isCompleted) Icons.Rounded.CheckCircle else Icons.Rounded.CheckCircleOutline,
+                    contentDescription = if (isCompleted) "Completed" else "Mark completed",
+                    tint = if (isCompleted) Color(0xFF10B981) else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            IconButton(
+                onClick = { showAudioControls = !showAudioControls },
+                modifier = Modifier.testTag("audio_controls_toggle")
+            ) {
+                Icon(
+                    imageVector = if (audioPreferences.masterSoundEnabled) Icons.AutoMirrored.Rounded.VolumeUp else Icons.AutoMirrored.Rounded.VolumeOff,
+                    contentDescription = "Sound settings",
+                    tint = if (audioPreferences.masterSoundEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             IconButton(onClick = onToggleDarkMode) {
                 Icon(
                     imageVector = if (isDarkMode) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
                     contentDescription = if (isDarkMode) "Light mode" else "Dark mode",
                     tint = MaterialTheme.colorScheme.primary
                 )
+            }
+        }
+
+        if (showAudioControls) {
+            var sfxSlider by remember(audioPreferences.sfxVolume) {
+                mutableFloatStateOf(audioPreferences.sfxVolume)
+            }
+            var narrationSlider by remember(audioPreferences.narrationVolume) {
+                mutableFloatStateOf(audioPreferences.narrationVolume)
+            }
+            Card(
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
+            ) {
+                Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.Tune, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = if (isHi) "मास्टर साउंड (SFX + आवाज़)" else "Master Sound (SFX + Voice)",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        Switch(
+                            checked = audioPreferences.masterSoundEnabled,
+                            onCheckedChange = { onToggleMasterSound() },
+                            modifier = Modifier.testTag("master_sound_switch")
+                        )
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = if (isHi) "ध्वनि प्रभाव" else "SFX",
+                            style = MaterialTheme.typography.labelMedium,
+                            modifier = Modifier.width(74.dp),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Slider(
+                            value = sfxSlider,
+                            onValueChange = { sfxSlider = it },
+                            onValueChangeFinished = { onSfxVolumeChange(sfxSlider) },
+                            enabled = audioPreferences.masterSoundEnabled,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            text = "${(sfxSlider * 100).toInt()}%",
+                            style = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier.width(36.dp)
+                        )
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = if (isHi) "वॉइस" else "Narration",
+                            style = MaterialTheme.typography.labelMedium,
+                            modifier = Modifier.width(74.dp),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Slider(
+                            value = narrationSlider,
+                            onValueChange = { narrationSlider = it },
+                            onValueChangeFinished = { onNarrationVolumeChange(narrationSlider) },
+                            enabled = audioPreferences.masterSoundEnabled,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            text = "${(narrationSlider * 100).toInt()}%",
+                            style = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier.width(36.dp)
+                        )
+                    }
+                }
             }
         }
 
@@ -328,21 +466,69 @@ fun LearningScreen(
                         onPrevScene = { if (lessonIndex > 0) lessonIndex-- },
                         onNextScene = { if (lessonIndex < course.lessons.lastIndex) lessonIndex++ },
                         onCycleSpeed = { animationSpeed = nextAnimationSpeed(animationSpeed) },
-                        onSelectFocusNode = { focusNodeIndex = it },
-                        onOpenFullScreen = { isFullScreen = true }
+                        onSelectFocusNode = {
+                            focusNodeIndex = it
+                            onSoundCue(EducationalCue.STEP_CHIME)
+                        },
+                        onOpenFullScreen = { isFullScreen = true },
+                        onSoundCue = onSoundCue
                     )
                 }
 
                 item {
                     VoiceTeacherBar(
                         voiceState = voiceState,
-                        isHi = isHi,
+                        isHi = isHindiExplained,
                         onPlay = { voiceController.play(currentLesson.explanationHindi) },
                         onPause = { voiceController.pause() },
                         onResume = { voiceController.resume() },
                         onReplay = { voiceController.replay() },
                         onCycleSpeed = { voiceController.cycleSpeechRate() }
                     )
+                }
+
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = onReExplain,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("re_explain_button")
+                        ) {
+                            Icon(Icons.Rounded.Psychology, null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = if (isHindiExplained) "नए उदाहरण से समझाएँ" else "Explain Another Way",
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        OutlinedButton(
+                            onClick = onToggleNeedsRevision,
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(
+                                1.dp,
+                                if (needsRevision) Color(0xFFF59E0B) else MaterialTheme.colorScheme.outline
+                            ),
+                            modifier = Modifier
+                                .height(48.dp)
+                                .testTag("mark_revision_button")
+                        ) {
+                            Text(
+                                text = if (needsRevision) {
+                                    if (isHi) "दोहराना ★" else "Revise ★"
+                                } else {
+                                    if (isHi) "दोहराएँ" else "Mark Revise"
+                                },
+                                color = if (needsRevision) Color(0xFFD97706) else MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
                 }
 
                 if (!currentLesson.learningObjective.isNullOrBlank()) {
@@ -601,6 +787,101 @@ fun LearningScreen(
                                         }
                                     }
                                 }
+                            }
+                        }
+                    }
+                }
+
+                if (!currentLesson.commonMistake.isNullOrBlank()) {
+                    item {
+                        Card(
+                            shape = RoundedCornerShape(20.dp),
+                            border = BorderStroke(1.2.dp, Color(0xFFEF4444).copy(alpha = 0.45f)),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f)
+                            ),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.padding(16.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Rounded.WarningAmber, null, tint = Color(0xFFDC2626), modifier = Modifier.size(20.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = if (isHi) "सामान्य गलती से बचें" else "Common Mistake to Avoid",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = Color(0xFFDC2626),
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = currentLesson.commonMistake,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (!currentLesson.rememberTip.isNullOrBlank()) {
+                    item {
+                        Card(
+                            shape = RoundedCornerShape(20.dp),
+                            border = BorderStroke(1.2.dp, Color(0xFF10B981).copy(alpha = 0.50f)),
+                            colors = CardDefaults.cardColors(
+                                containerColor = Color(0xFF10B981).copy(alpha = 0.12f)
+                            ),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.padding(16.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Rounded.Star, null, tint = Color(0xFF059669), modifier = Modifier.size(20.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = if (isHi) "परीक्षा के लिए याद रखें" else "Remember for Exams",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = Color(0xFF059669),
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = currentLesson.rememberTip,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (!currentLesson.conceptCheckQuestion.isNullOrBlank()) {
+                    item {
+                        Card(
+                            shape = RoundedCornerShape(20.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                            ),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.padding(16.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Rounded.HelpOutline, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = if (isHi) "त्वरित अवधारणा जाँच" else "Quick Concept Check",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = currentLesson.conceptCheckQuestion,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
                             }
                         }
                     }
@@ -936,17 +1217,32 @@ private fun ExplanationCard(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = MaterialTheme.colorScheme.primaryContainer
-            ) {
-                Text(
-                    text = "Step ${lesson.stepNumber}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer
+                ) {
+                    Text(
+                        text = "Step ${lesson.stepNumber}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
+                if (!lesson.whatWhyHowTag.isNullOrBlank()) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.secondaryContainer
+                    ) {
+                        Text(
+                            text = lesson.whatWhyHowTag,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
+                }
             }
             Spacer(modifier = Modifier.height(8.dp))
             Text(

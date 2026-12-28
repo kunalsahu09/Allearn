@@ -2,12 +2,36 @@ package com.example.data
 
 val BEGINNER_SUGGESTED_TOPICS: List<SuggestedTopic> = listOf(
     SuggestedTopic(
-        titleHindi = "Distance, Speed & Time",
-        titleEnglish = "Road Motion & Formula",
-        queryPrompt = "Distance, Speed, and Time with a moving car example (d = v × t)",
+        titleHindi = "Plant & Animal Tissues",
+        titleEnglish = "Meristematic, Xylem, Muscular & Nerve",
+        queryPrompt = "Plant and Animal Tissues: Meristematic, Parenchyma, Collenchyma, Sclerenchyma, Xylem, Phloem, Epithelial, Connective, Muscular, and Nervous tissues with diagrams",
+        subject = Subject.BIOLOGY,
+        tagHindi = "Tissues",
+        template = AnimationTemplate.PLANT_ANIMAL_TISSUES
+    ),
+    SuggestedTopic(
+        titleHindi = "Distance & Displacement",
+        titleEnglish = "Speed, Velocity & Motion",
+        queryPrompt = "Distance, Displacement, Speed, and Time with a moving car example (d = v × t)",
         subject = Subject.PHYSICS,
         tagHindi = "Motion",
         template = AnimationTemplate.DISTANCE_MOTION
+    ),
+    SuggestedTopic(
+        titleHindi = "Simple Pendulum",
+        titleEnglish = "Oscillation & Time Period",
+        queryPrompt = "Simple Pendulum oscillation, time period T = 2π√(L/g), kinetic and potential energy exchange",
+        subject = Subject.PHYSICS,
+        tagHindi = "Oscillation",
+        template = AnimationTemplate.PENDULUM_OSCILLATION
+    ),
+    SuggestedTopic(
+        titleHindi = "Sound Waves",
+        titleEnglish = "Compression & Rarefaction",
+        queryPrompt = "Sound Waves longitudinal propagation, compression, rarefaction, frequency, wavelength, and amplitude",
+        subject = Subject.PHYSICS,
+        tagHindi = "Acoustics",
+        template = AnimationTemplate.SOUND_WAVE
     ),
     SuggestedTopic(
         titleHindi = "Gravity & Free Fall",
@@ -28,42 +52,42 @@ val BEGINNER_SUGGESTED_TOPICS: List<SuggestedTopic> = listOf(
     SuggestedTopic(
         titleHindi = "Human Heart",
         titleEnglish = "Blood Circulation",
-        queryPrompt = "Human Heart structure and blood circulation",
+        queryPrompt = "Human Heart structure and double blood circulation",
         subject = Subject.BIOLOGY,
         tagHindi = "Circulation",
         template = AnimationTemplate.HUMAN_HEART
     ),
     SuggestedTopic(
-        titleHindi = "Volcano Eruption",
-        titleEnglish = "Magma & Lava",
-        queryPrompt = "Volcano eruption and how magma works",
-        subject = Subject.GEOGRAPHY,
-        tagHindi = "Earth Science",
-        template = AnimationTemplate.VOLCANO_ERUPTION
+        titleHindi = "Photosynthesis",
+        titleEnglish = "How Plants Make Food",
+        queryPrompt = "Photosynthesis process in plants with sunlight, water, CO2, glucose, and oxygen",
+        subject = Subject.BIOLOGY,
+        tagHindi = "Plants",
+        template = AnimationTemplate.PHOTOSYNTHESIS
     ),
     SuggestedTopic(
-        titleHindi = "French Revolution",
-        titleEnglish = "Key Events (1789)",
-        queryPrompt = "French Revolution major events and timeline",
-        subject = Subject.HISTORY,
-        tagHindi = "Timeline",
-        template = AnimationTemplate.HISTORICAL_TIMELINE
+        titleHindi = "Atomic Structure",
+        titleEnglish = "Protons, Neutrons & Shells",
+        queryPrompt = "Atomic Structure protons neutrons electron shells (K, L, M) and valency",
+        subject = Subject.CHEMISTRY,
+        tagHindi = "Atoms",
+        template = AnimationTemplate.ATOMIC_STRUCTURE
     ),
     SuggestedTopic(
         titleHindi = "Pythagoras Theorem",
-        titleEnglish = "Right Triangles",
-        queryPrompt = "Pythagoras Theorem a² + b² = c² with visual proof",
+        titleEnglish = "Visual Right Triangle Proof",
+        queryPrompt = "Pythagoras Theorem a² + b² = c² with step-by-step visual proof",
         subject = Subject.MATHEMATICS,
         tagHindi = "Geometry",
         template = AnimationTemplate.PYTHAGORAS_TRIANGLE
     ),
     SuggestedTopic(
-        titleHindi = "Photosynthesis",
-        titleEnglish = "How Plants Make Food",
-        queryPrompt = "Photosynthesis process in plants",
-        subject = Subject.CHEMISTRY,
-        tagHindi = "Plant Chemistry",
-        template = AnimationTemplate.PHOTOSYNTHESIS
+        titleHindi = "Volcano Eruption",
+        titleEnglish = "Magma & Tectonic Plates",
+        queryPrompt = "Volcano eruption cross-section, magma chamber, and lava flow",
+        subject = Subject.GEOGRAPHY,
+        tagHindi = "Earth Science",
+        template = AnimationTemplate.VOLCANO_ERUPTION
     ),
     SuggestedTopic(
         titleHindi = "Solar System",
@@ -72,14 +96,6 @@ val BEGINNER_SUGGESTED_TOPICS: List<SuggestedTopic> = listOf(
         subject = Subject.GEOGRAPHY,
         tagHindi = "Space",
         template = AnimationTemplate.SOLAR_SYSTEM
-    ),
-    SuggestedTopic(
-        titleHindi = "Atomic Structure",
-        titleEnglish = "Protons & Electrons",
-        queryPrompt = "Atomic Structure protons neutrons and electron shells",
-        subject = Subject.CHEMISTRY,
-        tagHindi = "Atoms",
-        template = AnimationTemplate.ATOMIC_STRUCTURE
     ),
     SuggestedTopic(
         titleHindi = "Digestive System",
@@ -92,10 +108,18 @@ val BEGINNER_SUGGESTED_TOPICS: List<SuggestedTopic> = listOf(
     SuggestedTopic(
         titleHindi = "Demand and Supply",
         titleEnglish = "Market Equilibrium",
-        queryPrompt = "Law of Demand and Supply and market equilibrium",
+        queryPrompt = "Law of Demand and Supply and market equilibrium price",
         subject = Subject.ECONOMICS,
         tagHindi = "Economics",
         template = AnimationTemplate.SUPPLY_DEMAND_GRAPH
+    ),
+    SuggestedTopic(
+        titleHindi = "French Revolution",
+        titleEnglish = "Key Events (1789)",
+        queryPrompt = "French Revolution major causes, events, and timeline",
+        subject = Subject.HISTORY,
+        tagHindi = "Timeline",
+        template = AnimationTemplate.HISTORICAL_TIMELINE
     ),
     SuggestedTopic(
         titleHindi = "Indian Constitution",
@@ -104,5 +128,21 @@ val BEGINNER_SUGGESTED_TOPICS: List<SuggestedTopic> = listOf(
         subject = Subject.CIVICS,
         tagHindi = "Democracy",
         template = AnimationTemplate.HISTORICAL_TIMELINE
+    ),
+    SuggestedTopic(
+        titleHindi = "English Tenses",
+        titleEnglish = "Present, Past & Future",
+        queryPrompt = "English Grammar Tenses structure and usage with examples explained in simple Hindi",
+        subject = Subject.ENGLISH,
+        tagHindi = "Grammar",
+        template = AnimationTemplate.DYNAMIC_FLOW_DIAGRAM
+    ),
+    SuggestedTopic(
+        titleHindi = "Sandhi & Samas",
+        titleEnglish = "Hindi Grammar Essentials",
+        queryPrompt = "हिंदी व्याकरण: संधि और समास के भेद और आसान उदाहरण",
+        subject = Subject.HINDI,
+        tagHindi = "Vyakaran",
+        template = AnimationTemplate.DYNAMIC_FLOW_DIAGRAM
     )
 )

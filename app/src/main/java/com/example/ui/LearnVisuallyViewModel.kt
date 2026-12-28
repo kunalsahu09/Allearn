@@ -6,17 +6,24 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.ai.GeminiTeachingService
+import com.example.audio.EducationalCue
+import com.example.audio.EducationalSoundEngine
 import com.example.data.AppLanguage
 import com.example.data.AppScreen
+import com.example.data.AudioPreferences
 import com.example.data.CachedTopicSummary
+import com.example.data.CurriculumBoard
 import com.example.data.CurriculumContext
 import com.example.data.CustomSyllabusItem
 import com.example.data.FirestoreRepository
+import com.example.data.LearningProgressData
 import com.example.data.PdfUploadHelper
 import com.example.data.Subject
 import com.example.data.ThemePreferences
 import com.example.data.TopicCourse
 import com.example.data.UploadedPdfIndex
+import com.example.data.formatTextbookTitleWithBoard
+import com.example.data.normalizeProgressKey
 import com.example.voice.HindiVoiceController
 import com.example.voice.VoiceUiState
 import com.google.firebase.firestore.FirebaseFirestoreException
@@ -28,6 +35,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -42,6 +50,7 @@ class LearnVisuallyViewModel(
     private val aiService = GeminiTeachingService()
     private val themePrefs = ThemePreferences(appContext)
     val voiceController = HindiVoiceController(appContext)
+    val soundEngine = EducationalSoundEngine()
 
     val voiceState: StateFlow<VoiceUiState> = voiceController.state
 
@@ -49,13 +58,22 @@ class LearnVisuallyViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     val appLanguage: StateFlow<AppLanguage> = themePrefs.languageFlow
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppLanguage.ENGLISH)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppLanguage.BILINGUAL)
 
     val academicSession: StateFlow<String> = themePrefs.academicSessionFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "2026–27")
 
     val selectedClassLevel: StateFlow<Int> = themePrefs.classLevelFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 9)
+
+    val selectedBoard: StateFlow<CurriculumBoard> = themePrefs.boardFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CurriculumBoard.ICSE)
+
+    val audioPreferences: StateFlow<AudioPreferences> = themePrefs.audioPreferencesFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AudioPreferences())
+
+    val learningProgress: StateFlow<LearningProgressData> = themePrefs.progressFlow(currentUserId)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LearningProgressData())
 
     private val _syncError = MutableStateFlow<String?>(null)
     val syncError: StateFlow<String?> = _syncError.asStateFlow()
@@ -111,6 +129,59 @@ class LearnVisuallyViewModel(
 
     private var activeGenerationJob: Job? = null
 
+    init {
+        viewModelScope.launch {
+            audioPreferences.collectLatest { prefs ->
+                soundEngine.masterEnabled = prefs.masterSoundEnabled
+                soundEngine.sfxVolume = prefs.sfxVolume
+                voiceController.setVolume(if (prefs.masterSoundEnabled) prefs.narrationVolume else 0f)
+            }
+        }
+    }
+
+    fun playSoundCue(cue: EducationalCue) {
+        soundEngine.play(cue)
+    }
+
+    fun toggleMasterSound() {
+        val next = !audioPreferences.value.masterSoundEnabled
+        viewModelScope.launch {
+            themePrefs.setMasterSoundEnabled(next)
+            if (!next) voiceController.stop()
+        }
+    }
+
+    fun setSfxVolume(volume: Float) {
+        viewModelScope.launch { themePrefs.setSfxVolume(volume) }
+    }
+
+    fun setNarrationVolume(volume: Float) {
+        viewModelScope.launch { themePrefs.setNarrationVolume(volume) }
+    }
+
+    fun toggleBookmark(progressKey: String) {
+        val key = normalizeProgressKey(progressKey)
+        soundEngine.play(EducationalCue.STEP_CHIME)
+        viewModelScope.launch { themePrefs.toggleBookmark(currentUserId, key) }
+    }
+
+    fun setTopicCompleted(progressKey: String, completed: Boolean) {
+        val key = normalizeProgressKey(progressKey)
+        if (completed) soundEngine.play(EducationalCue.QUIZ_CORRECT)
+        viewModelScope.launch {
+            themePrefs.setTopicCompleted(currentUserId, key, completed)
+            if (completed) {
+                themePrefs.setTopicNeedsRevision(currentUserId, key, false)
+            }
+        }
+    }
+
+    fun toggleNeedsRevision(progressKey: String) {
+        val key = normalizeProgressKey(progressKey)
+        val current = key in learningProgress.value.needsRevisionTopicIds
+        viewModelScope.launch { themePrefs.setTopicNeedsRevision(currentUserId, key, !current) }
+    }
+
     fun clearSyncError() {
         _syncError.value = null
     }
@@ -119,8 +190,13 @@ class LearnVisuallyViewModel(
         viewModelScope.launch { themePrefs.setDarkMode(!isDarkMode.value) }
     }
 
+    /** Cycles Bilingual (EN+हिं) → English (EN) → Hindi (हिन्दी) → Bilingual. */
     fun toggleLanguage() {
-        val next = if (appLanguage.value == AppLanguage.ENGLISH) AppLanguage.HINDI else AppLanguage.ENGLISH
+        val next = when (appLanguage.value) {
+            AppLanguage.BILINGUAL -> AppLanguage.ENGLISH
+            AppLanguage.ENGLISH -> AppLanguage.HINDI
+            AppLanguage.HINDI -> AppLanguage.BILINGUAL
+        }
         viewModelScope.launch {
             themePrefs.setLanguage(next)
             voiceController.setLanguage(next)
@@ -133,6 +209,10 @@ class LearnVisuallyViewModel(
 
     fun onClassLevelSelected(classLevel: Int) {
         viewModelScope.launch { themePrefs.setClassLevel(classLevel) }
+    }
+
+    fun onBoardSelected(board: CurriculumBoard) {
+        viewModelScope.launch { themePrefs.setBoard(board) }
     }
 
     fun onQueryChanged(value: String) {
@@ -161,7 +241,7 @@ class LearnVisuallyViewModel(
 
     fun handlePickedPdf(uri: Uri) {
         _isAnalyzingPdf.value = true
-        _pdfStatusMessage.value = if (appLanguage.value == AppLanguage.HINDI) {
+        _pdfStatusMessage.value = if (appLanguage.value.usesHindiExplanation) {
             "PDF पढ़ा जा रहा है..."
         } else {
             "Reading selected PDF..."
@@ -175,7 +255,7 @@ class LearnVisuallyViewModel(
             }
 
             try {
-                _pdfStatusMessage.value = if (appLanguage.value == AppLanguage.HINDI) {
+                _pdfStatusMessage.value = if (appLanguage.value.usesHindiExplanation) {
                     "AI अध्याय और विषय निकाल रहा है (${payload.pageCount} पृष्ठ)..."
                 } else {
                     "AI is extracting chapters & topics (${payload.pageCount} pages)..."
@@ -208,12 +288,14 @@ class LearnVisuallyViewModel(
         val index = _uploadedPdfIndex.value ?: return
         val ctx = CurriculumContext(
             academicSession = academicSession.value,
+            board = selectedBoard.value.label,
             classLevel = index.detectedClassLevel,
             textbookTitle = index.detectedBookTitle,
             chapterTitle = chapterTitle,
             topicTitle = topicTitle,
             isFromUploadedPdf = true,
-            pdfFileName = index.fileName
+            pdfFileName = index.fileName,
+            learningModeCode = appLanguage.value.code
         )
         startLearning(
             topicQuery = "$topicTitle ($chapterTitle)",
@@ -223,11 +305,21 @@ class LearnVisuallyViewModel(
         )
     }
 
+    fun reExplainTopic(course: TopicCourse) {
+        startLearning(
+            topicQuery = course.queryText.ifBlank { course.topicTitleEnglish },
+            subject = course.subject,
+            curriculumContext = course.curriculumContext,
+            reExplainMode = true
+        )
+    }
+
     fun startLearning(
         topicQuery: String,
         subject: Subject = _selectedSubject.value,
         curriculumContext: CurriculumContext? = null,
-        pdfBytes: ByteArray? = null
+        pdfBytes: ByteArray? = null,
+        reExplainMode: Boolean = false
     ) {
         val cleaned = topicQuery.trim()
         if (cleaned.isEmpty()) return
@@ -238,7 +330,17 @@ class LearnVisuallyViewModel(
         _selectedSubject.value = subject
         _streamCharCount.value = 0
 
-        val subtitle = curriculumContext?.sourceBadge(appLanguage.value).orEmpty()
+        val effectiveCtx = (curriculumContext ?: CurriculumContext(
+            academicSession = academicSession.value,
+            board = selectedBoard.value.label,
+            classLevel = selectedClassLevel.value,
+            learningModeCode = appLanguage.value.code
+        ))
+        val subtitle = if (reExplainMode) {
+            if (appLanguage.value.usesHindiExplanation) "नए आसान उदाहरण के साथ फिर से समझा रहे हैं..." else "Preparing a simpler analogy..."
+        } else {
+            effectiveCtx.sourceBadge(appLanguage.value)
+        }
         _screen.value = AppScreen.Loading(topicQuery = cleaned, subject = subject, subtitle = subtitle)
 
         activeGenerationJob = viewModelScope.launch {
@@ -247,13 +349,15 @@ class LearnVisuallyViewModel(
                     topicQuery = cleaned,
                     selectedSubject = subject,
                     language = appLanguage.value,
-                    curriculumContext = curriculumContext,
+                    curriculumContext = effectiveCtx,
                     pdfBytes = pdfBytes,
+                    reExplainMode = reExplainMode,
                     onStreamProgress = { chars ->
                         _streamCharCount.value = chars
                     }
                 )
                 saveCourseToCloud(course)
+                soundEngine.play(EducationalCue.STEP_CHIME)
                 _screen.value = AppScreen.Learning(course = course, initialLessonIndex = 0)
             } catch (e: TimeoutCancellationException) {
                 Log.e(TAG, "Topic generation timed out", e)
@@ -276,6 +380,7 @@ class LearnVisuallyViewModel(
     }
 
     fun addCustomSyllabusEntry(
+        board: CurriculumBoard,
         session: String,
         classLevel: Int,
         subject: Subject,
@@ -284,13 +389,14 @@ class LearnVisuallyViewModel(
         chapterTitle: String,
         topicTitle: String
     ) {
+        val taggedTitle = formatTextbookTitleWithBoard(board, textbookTitle)
         viewModelScope.launch {
             val result = firestoreRepository.addCustomSyllabusEntry(
                 userId = currentUserId,
                 academicSession = session,
                 classLevel = classLevel,
                 subject = subject,
-                textbookTitle = textbookTitle,
+                textbookTitle = taggedTitle,
                 chapterNumber = chapterNumber,
                 chapterTitle = chapterTitle,
                 topicTitle = topicTitle
@@ -337,8 +443,16 @@ class LearnVisuallyViewModel(
     }
 
     fun deleteCachedTopic(id: String) {
+        val target = recentTopics.value.firstOrNull { it.id == id }
+        val targetKey = target?.progressKey ?: normalizeProgressKey(id)
+        val hasSiblingLanguageVersion = recentTopics.value.any { it.id != id && it.progressKey == targetKey }
         viewModelScope.launch {
             firestoreRepository.deleteLesson(currentUserId, id)
+                .onSuccess {
+                    if (!hasSiblingLanguageVersion) {
+                        themePrefs.removeTopicProgress(currentUserId, setOf(id, targetKey))
+                    }
+                }
                 .onFailure {
                     _syncError.value = it.localizedMessage ?: "Could not remove lesson."
                 }
@@ -357,6 +471,14 @@ class LearnVisuallyViewModel(
 
     fun saveQuizScore(course: TopicCourse, score: Int, total: Int) {
         viewModelScope.launch {
+            val key = course.progressKey
+            val ratio = score.toFloat() / total.coerceAtLeast(1).toFloat()
+            if (ratio >= 0.6f) {
+                themePrefs.setTopicCompleted(currentUserId, key, true)
+                themePrefs.setTopicNeedsRevision(currentUserId, key, false)
+            } else {
+                themePrefs.setTopicNeedsRevision(currentUserId, key, true)
+            }
             firestoreRepository.updateQuizScore(currentUserId, course, score, total)
                 .onFailure {
                     _syncError.value = it.localizedMessage ?: "Could not save quiz score."
@@ -383,6 +505,7 @@ class LearnVisuallyViewModel(
 
     override fun onCleared() {
         voiceController.shutdown()
+        soundEngine.release()
         super.onCleared()
     }
 }

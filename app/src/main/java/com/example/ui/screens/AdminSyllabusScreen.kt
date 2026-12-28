@@ -46,14 +46,17 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.data.ACADEMIC_SESSIONS
 import com.example.data.CBSE_CLASSES
+import com.example.data.CurriculumBoard
 import com.example.data.CustomSyllabusItem
 import com.example.data.Subject
-import com.example.data.subjectsForClass
+import com.example.data.subjectsForBoardAndClass
 
 @Composable
 fun AdminSyllabusScreen(
+    initialBoard: CurriculumBoard = CurriculumBoard.ICSE,
     customEntries: List<CustomSyllabusItem>,
     onAddEntry: (
+        board: CurriculumBoard,
         session: String,
         classLevel: Int,
         subject: Subject,
@@ -67,10 +70,11 @@ fun AdminSyllabusScreen(
 ) {
     BackHandler(onBack = onBack)
 
+    var selectedBoard by remember { mutableStateOf(initialBoard) }
     var session by remember { mutableStateOf("2026–27") }
     var classLevel by remember { mutableIntStateOf(9) }
-    val subjects = remember(classLevel) { subjectsForClass(classLevel) }
-    var subject by remember(classLevel) { mutableStateOf(subjects.first()) }
+    val subjects = remember(selectedBoard, classLevel) { subjectsForBoardAndClass(selectedBoard, classLevel) }
+    var subject by remember(selectedBoard, classLevel) { mutableStateOf(subjects.first()) }
     var textbookTitle by remember { mutableStateOf("") }
     var chapterNumberText by remember { mutableStateOf("1") }
     var chapterTitle by remember { mutableStateOf("") }
@@ -97,7 +101,7 @@ fun AdminSyllabusScreen(
                     style = MaterialTheme.typography.titleMedium
                 )
                 Text(
-                    text = "Update textbooks & chapters for new sessions",
+                    text = "Add ICSE or CBSE textbooks & chapters",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -129,6 +133,16 @@ fun AdminSyllabusScreen(
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Text("Add Prescribed Textbook / Chapter", style = MaterialTheme.typography.titleMedium)
+
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                CurriculumBoard.entries.forEach { b ->
+                                    FilterChip(
+                                        selected = selectedBoard == b,
+                                        onClick = { selectedBoard = b },
+                                        label = { Text(b.label) }
+                                    )
+                                }
+                            }
 
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 ACADEMIC_SESSIONS.forEach { s ->
@@ -163,7 +177,7 @@ fun AdminSyllabusScreen(
                             OutlinedTextField(
                                 value = textbookTitle,
                                 onValueChange = { textbookTitle = it },
-                                label = { Text("NCERT Textbook Title") },
+                                label = { Text("${selectedBoard.label} Textbook Title") },
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
                             )
@@ -197,6 +211,7 @@ fun AdminSyllabusScreen(
                             Button(
                                 onClick = {
                                     onAddEntry(
+                                        selectedBoard,
                                         session,
                                         classLevel,
                                         subject,
@@ -215,7 +230,7 @@ fun AdminSyllabusScreen(
                                     .height(48.dp)
                             ) {
                                 Icon(Icons.Rounded.Add, null)
-                                Text("Save to Syllabus")
+                                Text("Save to ${selectedBoard.label} Syllabus")
                             }
                         }
                     }
@@ -246,12 +261,12 @@ fun AdminSyllabusScreen(
                                         style = MaterialTheme.typography.titleSmall
                                     )
                                     Text(
-                                        text = "${item.academicSession} • Class ${item.classLevel} • ${item.subject.labelEnglish}",
+                                        text = "${item.boardLabel} • ${item.academicSession} • Class ${item.classLevel} • ${item.subject.labelEnglish}",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.primary
                                     )
                                     Text(
-                                        text = "${item.textbookTitle} — ${item.topicTitle}",
+                                        text = "${item.displayTextbookTitle} — ${item.topicTitle}",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )

@@ -42,10 +42,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.audio.EducationalCue
 import com.example.data.AnimationTemplate
 import com.example.data.AppLanguage
 import com.example.data.LessonStep
 import com.example.data.VisualSpec
+import com.example.ui.animations.LaunchedAnimationSoundSync
 import com.example.ui.animations.TopicAnimationRenderer
 import com.example.ui.animations.formatSpeedLabel
 import com.example.ui.animations.rememberAnimationTimeline
@@ -53,6 +55,9 @@ import com.example.ui.animations.rememberAnimationTimeline
 private fun fullScreenDurationFor(template: AnimationTemplate): Float = when (template) {
     AnimationTemplate.DISTANCE_MOTION -> 9f
     AnimationTemplate.GRAVITY_FREE_FALL -> 5.5f
+    AnimationTemplate.PENDULUM_OSCILLATION -> 3.6f
+    AnimationTemplate.SOUND_WAVE -> 4.5f
+    AnimationTemplate.PLANT_ANIMAL_TISSUES -> 8f
     AnimationTemplate.PHOTOSYNTHESIS -> 8f
     AnimationTemplate.DIGESTIVE_SYSTEM -> 9f
     AnimationTemplate.SOLAR_SYSTEM -> 12f
@@ -75,7 +80,8 @@ fun FullScreenAnimationOverlay(
     onPrevScene: () -> Unit,
     onNextScene: () -> Unit,
     onCycleSpeed: () -> Unit,
-    onClose: () -> Unit
+    onClose: () -> Unit,
+    onSoundCue: (EducationalCue) -> Unit = {}
 ) {
     BackHandler(onBack = onClose)
     val isHi = language == AppLanguage.HINDI
@@ -86,6 +92,12 @@ fun FullScreenAnimationOverlay(
         speedMultiplier = speedMultiplier,
         cycleDurationSeconds = fullScreenDurationFor(visualSpec.animationTemplate),
         resetKey = Pair(visualSpec.animationTemplate, replayTrigger)
+    )
+    LaunchedAnimationSoundSync(
+        template = visualSpec.animationTemplate,
+        progress = timeline.progress,
+        isPlaying = isPlaying,
+        onCue = onSoundCue
     )
     val percent = (timeline.progress * 100f).toInt().coerceIn(0, 100)
 

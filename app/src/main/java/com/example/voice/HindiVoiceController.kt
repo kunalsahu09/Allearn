@@ -1,6 +1,7 @@
 package com.example.voice
 
 import android.content.Context
+import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.util.Log
@@ -22,11 +23,12 @@ enum class VoicePlaybackState {
 data class VoiceUiState(
     val isReady: Boolean = false,
     val isLanguageAvailable: Boolean = true,
-    val language: AppLanguage = AppLanguage.ENGLISH,
+    val language: AppLanguage = AppLanguage.BILINGUAL,
     val playbackState: VoicePlaybackState = VoicePlaybackState.IDLE,
     val currentSentenceIndex: Int = -1,
     val sentences: List<String> = emptyList(),
-    val speechRate: Float = 0.95f
+    val speechRate: Float = 0.95f,
+    val volume: Float = 0.90f
 ) {
     // Backwards-friendly alias
     val isHindiAvailable: Boolean get() = isLanguageAvailable
@@ -60,14 +62,20 @@ class HindiVoiceController(context: Context) {
         applyLocale(language)
     }
 
+    fun setVolume(volume: Float) {
+        val clamped = volume.coerceIn(0f, 1f)
+        _state.value = _state.value.copy(volume = clamped)
+    }
+
     private fun applyLocale(language: AppLanguage) {
         val engine = tts ?: return
-        val target = if (language == AppLanguage.HINDI) Locale("hi", "IN") else Locale.US
+        // Bilingual explanations are in natural Hindi Devanagari with English scientific terms preserved.
+        val target = if (language.usesHindiExplanation) Locale.Builder().setLanguage("hi").setRegion("IN").build() else Locale.US
         val result = engine.setLanguage(target)
         val ok = result != TextToSpeech.LANG_MISSING_DATA &&
             result != TextToSpeech.LANG_NOT_SUPPORTED
         if (!ok) {
-            val fallback = if (language == AppLanguage.HINDI) Locale("hi") else Locale.ENGLISH
+            val fallback = if (language.usesHindiExplanation) Locale.Builder().setLanguage("hi").build() else Locale.ENGLISH
             val fbRes = engine.setLanguage(fallback)
             val fbOk = fbRes != TextToSpeech.LANG_MISSING_DATA &&
                 fbRes != TextToSpeech.LANG_NOT_SUPPORTED
@@ -146,6 +154,7 @@ class HindiVoiceController(context: Context) {
     fun play(fullText: String? = null) {
         val engine = tts ?: return
         if (!_state.value.isReady) return
+        if (_state.value.volume <= 0.01f) return
 
         val sentences = if (fullText != null) {
             splitHindiSentences(fullText)
@@ -170,6 +179,8 @@ class HindiVoiceController(context: Context) {
 
     fun resume() {
         val engine = tts ?: return
+        if (!_state.value.isReady) return
+        if (_state.value.volume <= 0.01f) return
         val sentences = _state.value.sentences
         if (sentences.isEmpty()) return
         val idx = pauseResumeIndex.coerceIn(0, sentences.lastIndex)
@@ -205,13 +216,16 @@ class HindiVoiceController(context: Context) {
         val token = activeSessionToken
         engine.stop()
         engine.setSpeechRate(_state.value.speechRate)
+        val params = Bundle().apply {
+            putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, _state.value.volume.coerceIn(0f, 1f))
+        }
         _state.value = _state.value.copy(
             playbackState = VoicePlaybackState.SPEAKING,
             currentSentenceIndex = startIndex
         )
         for (i in startIndex until sentences.size) {
             val mode = if (i == startIndex) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
-            engine.speak(sentences[i], mode, null, "lv_${token}_$i")
+            engine.speak(sentences[i], mode, params, "lv_${token}_$i")
         }
     }
 

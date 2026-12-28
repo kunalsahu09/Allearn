@@ -30,11 +30,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.automirrored.rounded.TrendingUp
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Biotech
 import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Calculate
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -45,6 +49,7 @@ import androidx.compose.material.icons.rounded.HistoryEdu
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Public
+import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.Search
@@ -73,6 +78,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -95,6 +101,8 @@ import com.example.R
 import com.example.data.AppLanguage
 import com.example.data.BEGINNER_SUGGESTED_TOPICS
 import com.example.data.CachedTopicSummary
+import com.example.data.CurriculumBoard
+import com.example.data.LearningProgressData
 import com.example.data.Subject
 import com.example.data.SuggestedTopic
 import com.example.ui.theme.SubjectBiology
@@ -151,6 +159,9 @@ fun HomeScreen(
     language: AppLanguage,
     academicSession: String,
     selectedClassLevel: Int,
+    selectedBoard: CurriculumBoard = CurriculumBoard.ICSE,
+    learningProgress: LearningProgressData = LearningProgressData(),
+    masterSoundEnabled: Boolean = true,
     onQueryChanged: (String) -> Unit,
     onSubjectSelected: (Subject) -> Unit,
     onStartLearning: (String, Subject) -> Unit,
@@ -158,6 +169,7 @@ fun HomeScreen(
     onDeleteRecent: (String) -> Unit,
     onToggleDarkMode: () -> Unit,
     onToggleLanguage: () -> Unit,
+    onToggleMasterSound: () -> Unit = {},
     onOpenCurriculum: () -> Unit,
     onOpenPdfUpload: () -> Unit,
     userEmail: String? = null,
@@ -169,12 +181,20 @@ fun HomeScreen(
 ) {
     val isHi = language == AppLanguage.HINDI
     var showAccountMenu by remember { mutableStateOf(false) }
+    var historyFilter by remember { mutableIntStateOf(0) } // 0=Recent, 1=Bookmarked, 2=Revise
     val keyboard = LocalSoftwareKeyboardController.current
     val filteredSuggestions = remember(selectedSubject) {
         if (selectedSubject == Subject.ALL) {
             BEGINNER_SUGGESTED_TOPICS
         } else {
             BEGINNER_SUGGESTED_TOPICS.filter { it.subject == selectedSubject }
+        }
+    }
+    val displayedHistory = remember(recentTopics, historyFilter, learningProgress) {
+        when (historyFilter) {
+            1 -> recentTopics.filter { it.progressKey in learningProgress.bookmarkedTopicIds }
+            2 -> recentTopics.filter { it.progressKey in learningProgress.needsRevisionTopicIds }
+            else -> recentTopics
         }
     }
 
@@ -231,7 +251,7 @@ fun HomeScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = if (isHi) "CBSE एनीमेशन से सीखें" else "Learn visually • CBSE $academicSession",
+                                text = if (isHi) "${selectedBoard.label} एनीमेशन से सीखें" else "Learn visually • ${selectedBoard.label} $academicSession",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
@@ -255,18 +275,32 @@ fun HomeScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.Translate,
-                                    contentDescription = if (isHi) "Switch to English" else "हिंदी में बदलें",
+                                    contentDescription = if (isHi) {
+                                        "भाषा मोड: ${language.label}। द्विभाषी, अंग्रेज़ी या हिंदी चुनने के लिए टैप करें"
+                                    } else {
+                                        "Language mode: ${language.label}. Tap to cycle Bilingual, English, and Hindi"
+                                    },
                                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    text = if (isHi) "हिन्दी" else "EN",
+                                    text = language.label,
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                                     fontWeight = FontWeight.Bold
                                 )
                             }
+                        }
+                        IconButton(
+                            onClick = onToggleMasterSound,
+                            modifier = Modifier.testTag("home_sound_toggle_button")
+                        ) {
+                            Icon(
+                                imageVector = if (masterSoundEnabled) Icons.AutoMirrored.Rounded.VolumeUp else Icons.AutoMirrored.Rounded.VolumeOff,
+                                contentDescription = if (masterSoundEnabled) "Mute sound" else "Enable sound",
+                                tint = if (masterSoundEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                         IconButton(
                             onClick = onToggleDarkMode,
@@ -464,7 +498,7 @@ fun HomeScreen(
                             )
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
-                                text = if (isHi) "NCERT पाठ्यक्रम • एनीमेशन • वॉइस टीचर" else "NCERT • Animations • Voice • Quiz",
+                                text = if (isHi) "${selectedBoard.label} पाठ्यक्रम • एनीमेशन • वॉइस टीचर" else "${selectedBoard.label} • Animations • Voice • Quiz",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = Color(0xFFE0E7FF)
                             )
@@ -506,7 +540,7 @@ fun HomeScreen(
                             }
                             Spacer(modifier = Modifier.height(10.dp))
                             Text(
-                                text = if (isHi) "CBSE पाठ्यक्रम" else "CBSE $academicSession Syllabus",
+                                text = "${selectedBoard.label} Syllabus",
                                 style = MaterialTheme.typography.titleSmall,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer,
                                 fontWeight = FontWeight.Bold,
@@ -514,7 +548,7 @@ fun HomeScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = if (isHi) "कक्षा $selectedClassLevel • NCERT पुस्तकें" else "Class $selectedClassLevel • NCERT Books",
+                                text = "Class $selectedClassLevel • ICSE / CBSE",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
                                 maxLines = 1,
@@ -558,7 +592,7 @@ fun HomeScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = if (isHi) "अपनी NCERT पुस्तक" else "AI chapter reader",
+                                text = if (isHi) "अपनी पाठ्यपुस्तक" else "AI chapter reader",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.8f),
                                 maxLines = 1,
@@ -715,37 +749,113 @@ fun HomeScreen(
                 }
             }
 
-            // Recent Topics
-            if (recentTopics.isNotEmpty()) {
+            // Personalized Progress & Saved Topics Filter
+            if (recentTopics.isNotEmpty() || learningProgress.totalCount > 0) {
                 item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
+                    Card(
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.History,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = "Recently Studied Topics",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Rounded.CheckCircle, null, tint = Color(0xFF10B981), modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    if (isHi) "${learningProgress.completedTopicIds.size} पूर्ण" else "${learningProgress.completedTopicIds.size} Done",
+                                    style = MaterialTheme.typography.labelLarge
+                                )
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Rounded.Bookmark, null, tint = Color(0xFFF59E0B), modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    if (isHi) "${learningProgress.bookmarkedTopicIds.size} सहेजे गए" else "${learningProgress.bookmarkedTopicIds.size} Saved",
+                                    style = MaterialTheme.typography.labelLarge
+                                )
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Rounded.Replay, null, tint = Color(0xFFEF4444), modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    if (isHi) "${learningProgress.needsRevisionTopicIds.size} दोहराएँ" else "${learningProgress.needsRevisionTopicIds.size} Revise",
+                                    style = MaterialTheme.typography.labelLarge
+                                )
+                            }
+                        }
                     }
                 }
 
                 item {
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    val filterLabels = if (isHi) {
+                        listOf("हाल के", "बुकमार्क", "दोहराएँ")
+                    } else {
+                        listOf("Recent", "Bookmarked", "Needs Revision")
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        items(recentTopics, key = { it.id }) { item ->
-                            RecentTopicCard(
-                                item = item,
-                                onClick = { onOpenRecent(item.id) },
-                                onDelete = { onDeleteRecent(item.id) }
+                        filterLabels.forEachIndexed { idx, label ->
+                            FilterChip(
+                                selected = historyFilter == idx,
+                                onClick = { historyFilter = idx },
+                                label = { Text(label, style = MaterialTheme.typography.labelMedium) }
+                            )
+                        }
+                    }
+                }
+
+                if (displayedHistory.isNotEmpty()) {
+                    item {
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            items(displayedHistory, key = { it.id }) { item ->
+                                RecentTopicCard(
+                                    item = item,
+                                    onClick = { onOpenRecent(item.id) },
+                                    onDelete = { onDeleteRecent(item.id) }
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    item {
+                        val emptyMsg = when (historyFilter) {
+                            1 -> if (isHi) {
+                                "अभी कोई बुकमार्क विषय नहीं है। किसी भी पाठ के ऊपर बुकमार्क आइकन दबाकर यहाँ सहेजें।"
+                            } else {
+                                "No bookmarked topics yet. Tap the bookmark icon inside any lesson to save it here."
+                            }
+                            2 -> if (isHi) {
+                                "दोहराने के लिए कोई विषय चिह्नित नहीं है। 60% से कम क्विज़ स्कोर या 'Mark Revise' से विषय यहाँ दिखेंगे।"
+                            } else {
+                                "No topics marked for revision yet. Tap 'Mark Revise' in a lesson or score below 60% on a quiz to revisit it here."
+                            }
+                            else -> if (isHi) {
+                                "अभी कोई हाल का पाठ नहीं है। सीखने के लिए नीचे किसी विषय पर टैप करें।"
+                            } else {
+                                "No recent lessons yet. Search or pick any topic below to start learning."
+                            }
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = emptyMsg,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
                             )
                         }
                     }

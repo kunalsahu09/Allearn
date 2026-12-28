@@ -65,21 +65,25 @@ import androidx.compose.ui.unit.dp
 import com.example.data.ACADEMIC_SESSIONS
 import com.example.data.AppLanguage
 import com.example.data.CBSE_CLASSES
+import com.example.data.CurriculumBoard
 import com.example.data.CurriculumContext
 import com.example.data.CustomSyllabusItem
+import com.example.data.ICSE_CLASS_9_TEXTBOOKS
 import com.example.data.NcertChapter
 import com.example.data.NcertTextbook
 import com.example.data.OFFICIAL_CBSE_TEXTBOOKS_2026_27
 import com.example.data.Subject
-import com.example.data.subjectsForClass
+import com.example.data.subjectsForBoardAndClass
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CurriculumBrowserScreen(
     academicSession: String,
     selectedClassLevel: Int,
+    selectedBoard: CurriculumBoard = CurriculumBoard.ICSE,
     customEntries: List<CustomSyllabusItem>,
     language: AppLanguage,
+    onBoardSelected: (CurriculumBoard) -> Unit = {},
     onSessionSelected: (String) -> Unit,
     onClassSelected: (Int) -> Unit,
     onBack: () -> Unit,
@@ -90,26 +94,38 @@ fun CurriculumBrowserScreen(
     BackHandler(onBack = onBack)
 
     val isHi = language == AppLanguage.HINDI
-    val availableSubjects = remember(selectedClassLevel) { subjectsForClass(selectedClassLevel) }
-    var selectedSubject by remember(selectedClassLevel) {
+    val availableSubjects = remember(selectedBoard, selectedClassLevel) {
+        subjectsForBoardAndClass(selectedBoard, selectedClassLevel)
+    }
+    var selectedSubject by remember(selectedBoard, selectedClassLevel) {
         mutableStateOf(availableSubjects.first())
     }
 
-    val matchingBooks = remember(selectedClassLevel, selectedSubject) {
-        OFFICIAL_CBSE_TEXTBOOKS_2026_27.filter {
-            it.classLevel == selectedClassLevel && it.subject == selectedSubject
+    val icseUnavailableForClass = selectedBoard == CurriculumBoard.ICSE && selectedClassLevel != 9
+
+    val matchingBooks = remember(selectedBoard, selectedClassLevel, selectedSubject) {
+        when {
+            selectedBoard == CurriculumBoard.ICSE && selectedClassLevel == 9 ->
+                ICSE_CLASS_9_TEXTBOOKS.filter { it.subject == selectedSubject }
+            selectedBoard == CurriculumBoard.ICSE ->
+                emptyList()
+            else ->
+                OFFICIAL_CBSE_TEXTBOOKS_2026_27.filter {
+                    it.classLevel == selectedClassLevel && it.subject == selectedSubject
+                }
         }
     }
 
-    val customForSelection = remember(customEntries, academicSession, selectedClassLevel, selectedSubject) {
+    val customForSelection = remember(customEntries, selectedBoard, academicSession, selectedClassLevel, selectedSubject) {
         customEntries.filter {
-            it.academicSession == academicSession &&
+            it.boardLabel.equals(selectedBoard.label, ignoreCase = true) &&
+                it.academicSession == academicSession &&
                 it.classLevel == selectedClassLevel &&
                 it.subject == selectedSubject
         }
     }
 
-    var expandedChapterNumber by remember(selectedClassLevel, selectedSubject) {
+    var expandedChapterNumber by remember(selectedBoard, selectedClassLevel, selectedSubject) {
         mutableIntStateOf(matchingBooks.firstOrNull()?.chapters?.firstOrNull()?.number ?: -1)
     }
 
@@ -134,13 +150,13 @@ fun CurriculumBrowserScreen(
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = if (isHi) "CBSE व NCERT पाठ्यक्रम" else "CBSE & NCERT Curriculum",
+                    text = if (isHi) "${selectedBoard.label} पाठ्यक्रम" else "${selectedBoard.label} Curriculum",
                     style = MaterialTheme.typography.titleMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = if (isHi) "सत्र $academicSession • कक्षा 6–12" else "Session $academicSession • Classes 6–12",
+                    text = if (isHi) "सत्र $academicSession • कक्षा $selectedClassLevel" else "Session $academicSession • Class $selectedClassLevel",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -179,6 +195,27 @@ fun CurriculumBrowserScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
+                            Text(
+                                text = if (isHi) "बोर्ड चुनें" else "Board (ICSE / CBSE)",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                CurriculumBoard.entries.forEach { board ->
+                                    val selected = board == selectedBoard
+                                    FilterChip(
+                                        selected = selected,
+                                        onClick = { onBoardSelected(board) },
+                                        label = { Text(board.label) },
+                                        leadingIcon = if (selected) {
+                                            { Icon(Icons.Rounded.Verified, null, modifier = Modifier.size(16.dp)) }
+                                        } else null,
+                                        modifier = Modifier.testTag("board_chip_${board.id}")
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(12.dp))
                             Text(
                                 text = if (isHi) "1. शैक्षणिक सत्र" else "1. Academic Session",
                                 style = MaterialTheme.typography.labelLarge,
@@ -270,7 +307,82 @@ fun CurriculumBrowserScreen(
                     }
                 }
 
-                // Official NCERT Textbook Card(s)
+                if (icseUnavailableForClass) {
+                    item {
+                        Card(
+                            shape = RoundedCornerShape(22.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)
+                            ),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.padding(16.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Info,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.secondary,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = if (isHi) "ICSE कक्षा $selectedClassLevel डेटा अभी उपलब्ध नहीं है" else "ICSE Class $selectedClassLevel Starter Map Not Available Yet",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = if (isHi) {
+                                        "अभी ICSE का स्टार्टर पाठ्यक्रम केवल कक्षा 9 के लिए उपलब्ध है। कक्षा $selectedClassLevel के लिए आप अपनी स्कूल PDF अपलोड कर सकते हैं, अध्याय जोड़ सकते हैं, या CBSE पाठ्यक्रम देख सकते हैं।"
+                                    } else {
+                                        "The built-in ICSE starter map currently covers Class 9 only. We do not show CBSE chapters under ICSE. For Class $selectedClassLevel, upload your school textbook PDF, add chapters below, switch to Class 9 ICSE, or switch to CBSE."
+                                    },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                                )
+                                Spacer(modifier = Modifier.height(12.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Button(
+                                        onClick = { onClassSelected(9) },
+                                        shape = RoundedCornerShape(14.dp),
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Text(if (isHi) "ICSE कक्षा 9" else "Class 9 ICSE")
+                                    }
+                                    OutlinedButton(
+                                        onClick = { onBoardSelected(CurriculumBoard.CBSE) },
+                                        shape = RoundedCornerShape(14.dp),
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Text(if (isHi) "CBSE देखें" else "Switch to CBSE")
+                                    }
+                                }
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    OutlinedButton(
+                                        onClick = onOpenPdfUpload,
+                                        shape = RoundedCornerShape(14.dp),
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Icon(Icons.Rounded.UploadFile, null, modifier = Modifier.size(16.dp))
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(if (isHi) "PDF अपलोड" else "Upload PDF")
+                                    }
+                                    OutlinedButton(
+                                        onClick = onOpenAdminSyllabus,
+                                        shape = RoundedCornerShape(14.dp),
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Text(if (isHi) "अध्याय जोड़ें" else "Add Chapter")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Textbook Card(s)
                 items(matchingBooks, key = { it.id }) { book ->
                     TextbookHeaderCard(
                         book = book,
@@ -309,10 +421,12 @@ fun CurriculumBrowserScreen(
                             onLearnTopic = { topicTitle ->
                                 val ctx = CurriculumContext(
                                     academicSession = academicSession,
+                                    board = selectedBoard.label,
                                     classLevel = selectedClassLevel,
                                     textbookTitle = primaryBook.title,
                                     chapterTitle = "Chapter ${chapter.number}: ${chapter.title}",
-                                    topicTitle = topicTitle
+                                    topicTitle = topicTitle,
+                                    learningModeCode = language.code
                                 )
                                 val q = "$topicTitle — Chapter ${chapter.number}: ${chapter.title}"
                                 onLearnWithAnimation(q, primaryBook.subject, ctx)
@@ -394,7 +508,7 @@ fun CurriculumBrowserScreen(
                                     style = MaterialTheme.typography.titleSmall
                                 )
                                 Text(
-                                    text = "${custom.textbookTitle} • ${custom.topicTitle}",
+                                    text = "${custom.boardLabel} • ${custom.displayTextbookTitle} • ${custom.topicTitle}",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -403,10 +517,12 @@ fun CurriculumBrowserScreen(
                                     onClick = {
                                         val ctx = CurriculumContext(
                                             academicSession = custom.academicSession,
+                                            board = custom.boardLabel,
                                             classLevel = custom.classLevel,
-                                            textbookTitle = custom.textbookTitle,
+                                            textbookTitle = custom.displayTextbookTitle,
                                             chapterTitle = "Chapter ${custom.chapterNumber}: ${custom.chapterTitle}",
-                                            topicTitle = custom.topicTitle
+                                            topicTitle = custom.topicTitle,
+                                            learningModeCode = language.code
                                         )
                                         onLearnWithAnimation(
                                             "${custom.topicTitle} — ${custom.chapterTitle}",
@@ -480,14 +596,30 @@ private fun TextbookHeaderCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                val isIcseBook = book.id.startsWith("icse", ignoreCase = true)
+                val badgeBg = when {
+                    book.isNewNcfEdition -> Color(0xFF10B981).copy(0.15f)
+                    isIcseBook -> Color(0xFF0284C7).copy(0.14f)
+                    else -> MaterialTheme.colorScheme.surfaceVariant
+                }
+                val badgeFg = when {
+                    book.isNewNcfEdition -> Color(0xFF047857)
+                    isIcseBook -> Color(0xFF0369A1)
+                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                }
+                val badgeLabel = when {
+                    book.isNewNcfEdition -> "NEP 2020 / NCF-SE 2023"
+                    isIcseBook -> if (isHi) "ICSE स्टार्टर मैप" else "ICSE Starter Map"
+                    else -> "CBSE Prescribed"
+                }
                 Surface(
                     shape = RoundedCornerShape(8.dp),
-                    color = if (book.isNewNcfEdition) Color(0xFF10B981).copy(0.15f) else MaterialTheme.colorScheme.surfaceVariant
+                    color = badgeBg
                 ) {
                     Text(
-                        text = if (book.isNewNcfEdition) "NEP 2020 / NCF-SE 2023" else "CBSE Prescribed",
+                        text = badgeLabel,
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (book.isNewNcfEdition) Color(0xFF047857) else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = badgeFg,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )

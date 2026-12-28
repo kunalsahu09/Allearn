@@ -63,6 +63,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.audio.EducationalCue
+import com.example.data.AppLanguage
 import com.example.data.TopicCourse
 import com.example.ui.theme.ErrorCoral
 import com.example.ui.theme.ErrorCoralDark
@@ -77,7 +79,8 @@ fun QuizScreen(
     isDarkMode: Boolean,
     onQuizCompleted: (score: Int, total: Int) -> Unit,
     onReviseTopic: () -> Unit,
-    onGoHome: () -> Unit
+    onGoHome: () -> Unit,
+    onSoundCue: (EducationalCue) -> Unit = {}
 ) {
     BackHandler(onBack = onReviseTopic)
 
@@ -111,6 +114,7 @@ fun QuizScreen(
     val currentQ = questions[currentIndex]
     val answered = selectedOption != -1
     val progress = (currentIndex + 1).toFloat() / questions.size.toFloat()
+    val isHi = course.language == AppLanguage.HINDI
 
     Column(
         modifier = Modifier
@@ -132,12 +136,12 @@ fun QuizScreen(
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Quiz • ${course.topicTitleHindi}",
+                    text = if (isHi) "क्विज़ • ${course.topicTitleHindi}" else "Quiz • ${course.topicTitleHindi}",
                     style = MaterialTheme.typography.titleMedium,
                     maxLines = 1
                 )
                 Text(
-                    text = "Question ${currentIndex + 1} of ${questions.size}",
+                    text = if (isHi) "प्रश्न ${currentIndex + 1} / ${questions.size}" else "Question ${currentIndex + 1} of ${questions.size}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -181,7 +185,7 @@ fun QuizScreen(
                                 color = MaterialTheme.colorScheme.primaryContainer
                             ) {
                                 Text(
-                                    text = "Question ${currentIndex + 1}",
+                                    text = if (isHi) "प्रश्न ${currentIndex + 1}" else "Question ${currentIndex + 1}",
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -224,6 +228,10 @@ fun QuizScreen(
                             .clickable(enabled = !answered) {
                                 selectedOption = idx
                                 userAnswers[currentIndex] = idx
+                                onSoundCue(
+                                    if (idx == currentQ.correctIndex) EducationalCue.QUIZ_CORRECT
+                                    else EducationalCue.QUIZ_WRONG
+                                )
                             }
                             .testTag("quiz_option_$idx")
                     ) {
@@ -309,7 +317,11 @@ fun QuizScreen(
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text(
-                                        text = if (isRight) "Great job! That's correct" else "Why this is the right answer:",
+                                        text = if (isRight) {
+                                            if (isHi) "शाबाश! बिल्कुल सही उत्तर" else "Great job! That's correct"
+                                        } else {
+                                            if (isHi) "सही उत्तर की व्याख्या:" else "Why this is the right answer:"
+                                        },
                                         style = MaterialTheme.typography.titleSmall,
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
@@ -359,7 +371,11 @@ fun QuizScreen(
                         .testTag("quiz_next_button")
                 ) {
                     Text(
-                        text = if (currentIndex == questions.lastIndex) "See Final Score" else "Next Question"
+                        text = if (currentIndex == questions.lastIndex) {
+                            if (isHi) "अंतिम स्कोर देखें" else "See Final Score"
+                        } else {
+                            if (isHi) "अगला प्रश्न" else "Next Question"
+                        }
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Icon(
@@ -383,11 +399,12 @@ private fun QuizResultScreen(
     onReviseTopic: () -> Unit,
     onGoHome: () -> Unit
 ) {
+    val isHi = course.language == AppLanguage.HINDI
     val ratio = score.toFloat() / total.coerceAtLeast(1).toFloat()
     val encouragement = when {
-        ratio >= 0.8f -> "Awesome work! You've mastered this topic."
-        ratio >= 0.6f -> "Great effort! A quick review will make it solid."
-        else -> "Nice start! Let's review the visual lesson together."
+        ratio >= 0.8f -> if (isHi) "शानदार! आपने यह विषय अच्छे से समझ लिया है।" else "Awesome work! You've mastered this topic."
+        ratio >= 0.6f -> if (isHi) "अच्छा प्रयास! थोड़ा दोहराने से यह पक्का हो जाएगा।" else "Great effort! A quick review will make it solid."
+        else -> if (isHi) "अच्छी शुरुआत! आइए एनिमेटेड पाठ को फिर से देखें।" else "Nice start! Let's review the visual lesson together."
     }
 
     Box(
@@ -428,7 +445,7 @@ private fun QuizResultScreen(
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
-                            text = "Your Score",
+                            text = if (isHi) "आपका स्कोर" else "Your Score",
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -460,7 +477,7 @@ private fun QuizResultScreen(
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Revise This Topic")
+                            Text(if (isHi) "इस विषय को दोहराएँ" else "Revise This Topic")
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                         OutlinedButton(
@@ -477,7 +494,7 @@ private fun QuizResultScreen(
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Learn Another Topic")
+                            Text(if (isHi) "दूसरा विषय सीखें" else "Learn Another Topic")
                         }
                     }
                 }
@@ -485,7 +502,7 @@ private fun QuizResultScreen(
 
             item {
                 Text(
-                    text = "Answer Review",
+                    text = if (isHi) "उत्तर समीक्षा" else "Answer Review",
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -513,7 +530,7 @@ private fun QuizResultScreen(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Correct answer: ${q.options[q.correctIndex]}",
+                            text = if (isHi) "सही उत्तर: ${q.options[q.correctIndex]}" else "Correct answer: ${q.options[q.correctIndex]}",
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface
