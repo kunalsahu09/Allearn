@@ -89,6 +89,7 @@ fun CurriculumBrowserScreen(
     onBack: () -> Unit,
     onOpenPdfUpload: () -> Unit,
     onOpenAdminSyllabus: () -> Unit,
+    onOpenSoundWavesHub: () -> Unit = {},
     onLearnWithAnimation: (query: String, subject: Subject, ctx: CurriculumContext) -> Unit
 ) {
     BackHandler(onBack = onBack)
@@ -405,6 +406,46 @@ fun CurriculumBrowserScreen(
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onBackground
                         )
+                    }
+
+                    if (selectedClassLevel == 9 && (primaryBook.subject == Subject.PHYSICS || primaryBook.subject == Subject.SCIENCE)) {
+                        item {
+                            Card(
+                                onClick = onOpenSoundWavesHub,
+                                shape = RoundedCornerShape(18.dp),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("curriculum_sound_waves_hub_button")
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(14.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.AutoAwesome,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "Sound Waves 2.0 Full Chapter (25 Topics)",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                                        )
+                                        Text(
+                                            text = "Includes 12-Scene Anime Sound Story & 10-Question Test",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
 
                     items(primaryBook.chapters, key = { "${primaryBook.id}_${it.number}" }) { chapter ->

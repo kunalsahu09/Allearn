@@ -172,6 +172,7 @@ fun HomeScreen(
     onToggleMasterSound: () -> Unit = {},
     onOpenCurriculum: () -> Unit,
     onOpenPdfUpload: () -> Unit,
+    onOpenSoundWavesHub: () -> Unit = {},
     userEmail: String? = null,
     userDisplayName: String? = null,
     onSwitchAccount: () -> Unit = {},
@@ -599,6 +600,68 @@ fun HomeScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
+                    }
+                }
+            }
+
+            // Featured LearnVisually 2.0 Reference Chapter: Sound Waves (25 Topics + 12-Scene Anime Story)
+            item {
+                Card(
+                    onClick = onOpenSoundWavesHub,
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("open_sound_waves_hub_button")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(Color(0xFF0C1A3E), Color(0xFF1E3A8A), Color(0xFF0284C7))
+                                )
+                            )
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = Color(0xFF38BDF8).copy(alpha = 0.24f),
+                            modifier = Modifier.size(44.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Rounded.AutoAwesome,
+                                    contentDescription = null,
+                                    tint = Color(0xFFFDE68A),
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Sound Waves 2.0 • 25 Topics",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = if (isHi) "12-दृश्य एनीमे कथा + फॉर्मूला + 10-प्रश्न टेस्ट" else "12-Scene Anime Story • Formulas • Chapter Test",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color(0xFFBAE6FD),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                            contentDescription = "Open Sound Waves 2.0",
+                            tint = Color.White
+                        )
                     }
                 }
             }

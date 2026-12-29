@@ -43,6 +43,7 @@ import com.example.ui.screens.LearningScreen
 import com.example.ui.screens.LoadingLessonScreen
 import com.example.ui.screens.PdfUploadScreen
 import com.example.ui.screens.QuizScreen
+import com.example.ui.screens.SoundWavesChapterScreen
 import com.example.ui.theme.LearnVisuallyTheme
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
@@ -193,6 +194,7 @@ private fun AuthenticatedApp(
                             onToggleMasterSound = viewModel::toggleMasterSound,
                             onOpenCurriculum = viewModel::openCurriculumBrowser,
                             onOpenPdfUpload = viewModel::openPdfUpload,
+                            onOpenSoundWavesHub = viewModel::openSoundWavesHub,
                             userEmail = currentUserEmail,
                             userDisplayName = currentUserName,
                             onSwitchAccount = {
@@ -228,6 +230,7 @@ private fun AuthenticatedApp(
                             onBack = viewModel::goHome,
                             onOpenPdfUpload = viewModel::openPdfUpload,
                             onOpenAdminSyllabus = viewModel::openAdminSyllabus,
+                            onOpenSoundWavesHub = viewModel::openSoundWavesHub,
                             onLearnWithAnimation = { query, subject, ctx ->
                                 viewModel.startLearning(
                                     topicQuery = query,
@@ -258,6 +261,16 @@ private fun AuthenticatedApp(
                             onAddEntry = viewModel::addCustomSyllabusEntry,
                             onDeleteEntry = viewModel::deleteCustomSyllabusEntry,
                             onBack = viewModel::openCurriculumBrowser
+                        )
+                    }
+
+                    is AppScreen.SoundWavesHub -> {
+                        SoundWavesChapterScreen(
+                            language = appLanguage,
+                            onBack = viewModel::goHome,
+                            onOpenTopic = viewModel::openSoundTopic,
+                            onOpenAnimeStory = viewModel::openAnimeSoundStory,
+                            onStartChapterTest = viewModel::openSoundChapterTest
                         )
                     }
 

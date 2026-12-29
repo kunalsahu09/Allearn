@@ -55,8 +55,8 @@ val ICSE_CLASS_9_TEXTBOOKS: List<NcertTextbook> = listOf(
             NcertChapter(
                 6, "Light, Electricity & Magnetism", strand = "Optics & EM",
                 topics = listOf(
-                    NcertTopic("Reflection of Light & Spherical Mirrors"),
-                    NcertTopic("Current Electricity & Simple Circuits"),
+                    NcertTopic("Reflection of Light & Spherical Mirrors", AnimationTemplate.LIGHT_OPTICS),
+                    NcertTopic("Current Electricity & Simple Circuits", AnimationTemplate.ELECTRIC_CIRCUIT),
                     NcertTopic("Magnetism & Earth's Magnetic Field")
                 )
             )
@@ -74,8 +74,8 @@ val ICSE_CLASS_9_TEXTBOOKS: List<NcertTextbook> = listOf(
             NcertChapter(
                 1, "Language of Chemistry", strand = "Foundations",
                 topics = listOf(
-                    NcertTopic("Symbols, Valency & Chemical Formulae"),
-                    NcertTopic("Balancing Chemical Equations")
+                    NcertTopic("Symbols, Valency & Chemical Formulae", AnimationTemplate.CHEMICAL_REACTION),
+                    NcertTopic("Balancing Chemical Equations", AnimationTemplate.CHEMICAL_REACTION)
                 )
             ),
             NcertChapter(
@@ -88,7 +88,7 @@ val ICSE_CLASS_9_TEXTBOOKS: List<NcertTextbook> = listOf(
             NcertChapter(
                 3, "Chemical Changes, Water & Periodic Table", strand = "Core Chemistry",
                 topics = listOf(
-                    NcertTopic("Types of Chemical Reactions"),
+                    NcertTopic("Types of Chemical Reactions", AnimationTemplate.CHEMICAL_REACTION),
                     NcertTopic("Water: Hard & Soft Water, Solubility"),
                     NcertTopic("Periodic Table & Trends")
                 )
@@ -107,8 +107,8 @@ val ICSE_CLASS_9_TEXTBOOKS: List<NcertTextbook> = listOf(
             NcertChapter(
                 1, "Cell: The Unit of Life", strand = "Cytology",
                 topics = listOf(
-                    NcertTopic("Plant Cell vs Animal Cell Organelles"),
-                    NcertTopic("Prokaryotic vs Eukaryotic Cells")
+                    NcertTopic("Plant Cell vs Animal Cell Organelles", AnimationTemplate.PLANT_ANIMAL_CELL),
+                    NcertTopic("Prokaryotic vs Eukaryotic Cells", AnimationTemplate.PLANT_ANIMAL_CELL)
                 )
             ),
             NcertChapter(

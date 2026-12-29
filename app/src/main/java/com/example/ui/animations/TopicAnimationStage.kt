@@ -25,13 +25,17 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.NavigateBefore
 import androidx.compose.material.icons.automirrored.rounded.NavigateNext
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CompareArrows
+import androidx.compose.material.icons.rounded.Functions
 import androidx.compose.material.icons.rounded.Fullscreen
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -43,7 +47,9 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -54,6 +60,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.audio.EducationalCue
+import com.example.data.AnimationPlan
 import com.example.data.AnimationTemplate
 import com.example.data.AppLanguage
 import com.example.data.VisualSpec
@@ -63,31 +70,85 @@ private fun cycleDurationFor(template: AnimationTemplate): Float = when (templat
     AnimationTemplate.GRAVITY_FREE_FALL -> 5.5f
     AnimationTemplate.PENDULUM_OSCILLATION -> 3.6f
     AnimationTemplate.SOUND_WAVE -> 4.5f
+    AnimationTemplate.SOUND_ANIME_STORY -> 5.5f
+    AnimationTemplate.ELECTRIC_CIRCUIT -> 6f
+    AnimationTemplate.CHEMICAL_REACTION -> 7f
+    AnimationTemplate.LIGHT_OPTICS -> 6.5f
     AnimationTemplate.PLANT_ANIMAL_TISSUES -> 8f
+    AnimationTemplate.PLANT_ANIMAL_CELL -> 8f
+    AnimationTemplate.WATER_CYCLE_MAP -> 9f
+    AnimationTemplate.CIVICS_DEMOCRACY -> 8f
+    AnimationTemplate.GRAMMAR_BUILDER -> 7f
     AnimationTemplate.PHOTOSYNTHESIS -> 8f
     AnimationTemplate.DIGESTIVE_SYSTEM -> 9f
     AnimationTemplate.SOLAR_SYSTEM -> 12f
     else -> 7f
 }
 
+private fun supportsCompareToggle(spec: VisualSpec): Boolean = when (spec.animationTemplate) {
+    AnimationTemplate.ELECTRIC_CIRCUIT,
+    AnimationTemplate.LIGHT_OPTICS,
+    AnimationTemplate.SOUND_ANIME_STORY -> true
+    AnimationTemplate.SOUND_WAVE -> {
+        val key = spec.animationPlan?.soundTopicKey
+        key == "needs_medium" || key == "mechanical" || key == "amplitude" || key == "loudness" || key == "pitch"
+    }
+    else -> false
+}
+
+private fun compareLabel(spec: VisualSpec, compareAlternate: Boolean, language: AppLanguage): String {
+    val isHi = language == AppLanguage.HINDI
+    return when (spec.animationTemplate) {
+        AnimationTemplate.ELECTRIC_CIRCUIT -> if (compareAlternate) "R = 12 Ω (Low I)" else "R = 4 Ω (High I)"
+        AnimationTemplate.LIGHT_OPTICS -> if (compareAlternate) {
+            if (isHi) "अपवर्तन" else "Refraction"
+        } else {
+            if (isHi) "परावर्तन" else "Reflection"
+        }
+        AnimationTemplate.SOUND_ANIME_STORY -> if (compareAlternate) {
+            if (isHi) "कम बनाम तेज़" else "Swap Amp"
+        } else {
+            if (isHi) "तुलना बदलें" else "Compare Amp"
+        }
+        AnimationTemplate.SOUND_WAVE -> when (spec.animationPlan?.soundTopicKey) {
+            "needs_medium", "mechanical" -> if (compareAlternate) {
+                if (isHi) "निर्वात (Vacuum)" else "Vacuum"
+            } else {
+                if (isHi) "वायु (Air)" else "Air"
+            }
+            "pitch" -> if (compareAlternate) {
+                if (isHi) "उच्च तारत्व" else "High Pitch"
+            } else {
+                if (isHi) "निम्न तारत्व" else "Low Pitch"
+            }
+            else -> if (compareAlternate) {
+                if (isHi) "कम आयाम" else "Soft (Low A)"
+            } else {
+                if (isHi) "अधिक आयाम" else "Loud (High A)"
+            }
+        }
+        else -> if (isHi) "तुलना" else "Compare"
+    }
+}
+
 /**
  * Computes a phase bucket for firing subtle, non-distracting educational sound cues
- * strictly synced with the animation's physical events.
+ * strictly synced with the animation's physical events and AI AnimationPlan cues.
  */
 @Composable
 fun LaunchedAnimationSoundSync(
     template: AnimationTemplate,
     progress: Float,
     isPlaying: Boolean,
+    animationPlan: AnimationPlan? = null,
+    sceneIndex: Int = 0,
     onCue: (EducationalCue) -> Unit
 ) {
     val phaseBucket = when (template) {
         AnimationTemplate.PENDULUM_OSCILLATION -> {
-            // Tick at 0.0 (extreme A) and tock at 0.5 (extreme B)
             if (progress < 0.08f) 1 else if (progress in 0.48f..0.56f) 2 else 0
         }
         AnimationTemplate.HUMAN_HEART -> {
-            // Gentle double lub-dub beat twice per 7s cycle
             if (progress < 0.08f || progress in 0.50f..0.58f) 1 else 0
         }
         AnimationTemplate.GRAVITY_FREE_FALL -> {
@@ -96,13 +157,27 @@ fun LaunchedAnimationSoundSync(
         AnimationTemplate.DISTANCE_MOTION -> {
             if (progress in 0.05f..0.12f || progress in 0.44f..0.50f) 1 else 0
         }
-        AnimationTemplate.SOUND_WAVE -> {
+        AnimationTemplate.SOUND_WAVE, AnimationTemplate.SOUND_ANIME_STORY -> {
             if (progress < 0.06f || progress in 0.50f..0.56f) 1 else 0
         }
-        AnimationTemplate.ATOMIC_STRUCTURE -> {
+        AnimationTemplate.CHEMICAL_REACTION -> {
+            if (progress in 0.42f..0.50f) 1 else 0
+        }
+        AnimationTemplate.ELECTRIC_CIRCUIT -> {
             if (progress < 0.06f) 1 else 0
         }
-        AnimationTemplate.PHOTOSYNTHESIS, AnimationTemplate.PLANT_ANIMAL_TISSUES -> {
+        AnimationTemplate.WATER_CYCLE_MAP -> {
+            if (progress in 0.12f..0.20f) 1 else 0
+        }
+        AnimationTemplate.HISTORICAL_TIMELINE, AnimationTemplate.CIVICS_DEMOCRACY -> {
+            if (progress < 0.06f) 1 else 0
+        }
+        AnimationTemplate.ATOMIC_STRUCTURE, AnimationTemplate.LIGHT_OPTICS -> {
+            if (progress < 0.06f) 1 else 0
+        }
+        AnimationTemplate.PHOTOSYNTHESIS,
+        AnimationTemplate.PLANT_ANIMAL_TISSUES,
+        AnimationTemplate.PLANT_ANIMAL_CELL -> {
             if (progress < 0.05f) 1 else 0
         }
         AnimationTemplate.VOLCANO_ERUPTION -> {
@@ -111,18 +186,37 @@ fun LaunchedAnimationSoundSync(
         else -> 0
     }
 
-    LaunchedEffect(template, phaseBucket, isPlaying) {
+    LaunchedEffect(template, phaseBucket, isPlaying, sceneIndex, animationPlan?.soundTopicKey) {
         if (!isPlaying || phaseBucket == 0) return@LaunchedEffect
+        val soundKey = animationPlan?.soundTopicKey
+        val plannedCueId = animationPlan?.scenes?.getOrNull(sceneIndex)?.soundEffectId
         val cue = when (template) {
             AnimationTemplate.PENDULUM_OSCILLATION -> if (phaseBucket == 1) EducationalCue.PENDULUM_TICK else EducationalCue.PENDULUM_TOCK
             AnimationTemplate.HUMAN_HEART -> EducationalCue.HEARTBEAT
             AnimationTemplate.GRAVITY_FREE_FALL -> if (phaseBucket == 1) EducationalCue.FREE_FALL_SWEEP else EducationalCue.IMPACT_SOFT
             AnimationTemplate.DISTANCE_MOTION -> EducationalCue.ENGINE_PULSE
-            AnimationTemplate.SOUND_WAVE -> EducationalCue.WAVE_PULSE
-            AnimationTemplate.ATOMIC_STRUCTURE -> EducationalCue.ATOM_CHIME
-            AnimationTemplate.PHOTOSYNTHESIS, AnimationTemplate.PLANT_ANIMAL_TISSUES -> EducationalCue.NATURE_BREEZE
+            AnimationTemplate.SOUND_WAVE -> when (soundKey) {
+                "echo", "echolocation", "reflection", "reverberation" -> EducationalCue.ECHO_PING
+                "ultrasonic" -> EducationalCue.ULTRASOUND_PING
+                "infrasonic" -> EducationalCue.INFRASONIC_HUM
+                "production", "longitudinal", "transverse" -> EducationalCue.SOUND_VIBRATION
+                else -> EducationalCue.WAVE_PULSE
+            }
+            AnimationTemplate.SOUND_ANIME_STORY -> when (sceneIndex) {
+                10 -> EducationalCue.ECHO_PING
+                2, 3, 4 -> EducationalCue.SOUND_VIBRATION
+                else -> EducationalCue.WAVE_PULSE
+            }
+            AnimationTemplate.CHEMICAL_REACTION -> EducationalCue.CHEMICAL_FIZZ
+            AnimationTemplate.ELECTRIC_CIRCUIT -> EducationalCue.ELECTRIC_HUM
+            AnimationTemplate.WATER_CYCLE_MAP -> EducationalCue.WATER_FLOW
+            AnimationTemplate.HISTORICAL_TIMELINE, AnimationTemplate.CIVICS_DEMOCRACY -> EducationalCue.HISTORY_CHIME
+            AnimationTemplate.ATOMIC_STRUCTURE, AnimationTemplate.LIGHT_OPTICS -> EducationalCue.ATOM_CHIME
+            AnimationTemplate.PHOTOSYNTHESIS,
+            AnimationTemplate.PLANT_ANIMAL_TISSUES,
+            AnimationTemplate.PLANT_ANIMAL_CELL -> EducationalCue.NATURE_BREEZE
             AnimationTemplate.VOLCANO_ERUPTION -> EducationalCue.VOLCANO_RUMBLE
-            else -> null
+            else -> plannedCueId?.let { EducationalCue.fromId(it) }
         }
         if (cue != null) onCue(cue)
     }
@@ -149,16 +243,20 @@ fun TopicAnimationRenderer(
     focusIndex: Int,
     language: AppLanguage,
     timeline: AnimationTimelineState,
+    sceneIndex: Int = 0,
+    showFormula: Boolean = true,
+    compareAlternate: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val sceneAlpha = remember { Animatable(1f) }
-    LaunchedEffect(focusIndex, spec.animationTemplate) {
+    LaunchedEffect(focusIndex, sceneIndex, spec.animationTemplate) {
         sceneAlpha.snapTo(0.84f)
         sceneAlpha.animateTo(1f, animationSpec = tween(durationMillis = 220))
     }
 
     val p = timeline.progress
     val e = timeline.elapsedSeconds
+    val soundKey = spec.animationPlan?.soundTopicKey
     Box(modifier = modifier.alpha(sceneAlpha.value)) {
         when (spec.animationTemplate) {
             AnimationTemplate.DISTANCE_MOTION ->
@@ -167,18 +265,53 @@ fun TopicAnimationRenderer(
                 GravityFreeFallCanvas(p, e, spec, focusIndex, language, Modifier.fillMaxSize())
             AnimationTemplate.PENDULUM_OSCILLATION ->
                 PendulumOscillationCanvas(p, e, spec, focusIndex, language, Modifier.fillMaxSize())
-            AnimationTemplate.SOUND_WAVE ->
-                SoundWaveCanvas(p, e, spec, focusIndex, language, Modifier.fillMaxSize())
+            AnimationTemplate.SOUND_ANIME_STORY ->
+                SoundWavesAnimeCanvas(
+                    progress = p,
+                    elapsed = e,
+                    sceneIndex = sceneIndex,
+                    language = language,
+                    showFormula = showFormula,
+                    compareAlternate = compareAlternate,
+                    modifier = Modifier.fillMaxSize()
+                )
+            AnimationTemplate.SOUND_WAVE -> {
+                if (!soundKey.isNullOrBlank() && soundKey != "sound_waves") {
+                    SoundTopicSpecificCanvas(
+                        soundTopicKey = soundKey,
+                        progress = p,
+                        elapsed = e,
+                        language = language,
+                        showFormula = showFormula,
+                        compareAlternate = compareAlternate,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    SoundWaveCanvas(p, e, spec, focusIndex, language, Modifier.fillMaxSize())
+                }
+            }
+            AnimationTemplate.ELECTRIC_CIRCUIT ->
+                ElectricCircuitCanvas(p, e, spec, focusIndex, language, showFormula, compareAlternate, Modifier.fillMaxSize())
+            AnimationTemplate.CHEMICAL_REACTION ->
+                ChemicalReactionCanvas(p, e, spec, focusIndex, language, showFormula, Modifier.fillMaxSize())
+            AnimationTemplate.LIGHT_OPTICS ->
+                LightOpticsCanvas(p, e, spec, focusIndex, language, showFormula, compareAlternate, Modifier.fillMaxSize())
             AnimationTemplate.PLANT_ANIMAL_TISSUES ->
                 PlantAnimalTissuesCanvas(p, e, spec, focusIndex, language, Modifier.fillMaxSize())
+            AnimationTemplate.PLANT_ANIMAL_CELL ->
+                PlantAnimalCellCanvas(p, e, spec, focusIndex, language, Modifier.fillMaxSize())
             AnimationTemplate.NEWTON_ACTION_REACTION ->
                 NewtonActionReactionCanvas(p, e, spec, focusIndex, language, Modifier.fillMaxSize())
             AnimationTemplate.HUMAN_HEART ->
                 HumanHeartCanvas(p, e, spec, focusIndex, language, Modifier.fillMaxSize())
             AnimationTemplate.VOLCANO_ERUPTION ->
                 VolcanoEruptionCanvas(p, e, spec, focusIndex, language, Modifier.fillMaxSize())
+            AnimationTemplate.WATER_CYCLE_MAP ->
+                WaterCycleMapCanvas(p, e, spec, focusIndex, language, Modifier.fillMaxSize())
             AnimationTemplate.HISTORICAL_TIMELINE ->
                 HistoricalTimelineCanvas(p, e, spec, focusIndex, language, Modifier.fillMaxSize())
+            AnimationTemplate.CIVICS_DEMOCRACY ->
+                CivicsDemocracyCanvas(p, e, spec, focusIndex, language, Modifier.fillMaxSize())
             AnimationTemplate.PYTHAGORAS_TRIANGLE ->
                 PythagorasTriangleCanvas(p, e, spec, focusIndex, language, Modifier.fillMaxSize())
             AnimationTemplate.SOLAR_SYSTEM ->
@@ -191,6 +324,8 @@ fun TopicAnimationRenderer(
                 SupplyDemandGraphCanvas(p, e, spec, focusIndex, language, Modifier.fillMaxSize())
             AnimationTemplate.DIGESTIVE_SYSTEM ->
                 DigestiveSystemCanvas(p, e, spec, focusIndex, language, Modifier.fillMaxSize())
+            AnimationTemplate.GRAMMAR_BUILDER ->
+                GrammarBuilderCanvas(p, e, spec, focusIndex, language, Modifier.fillMaxSize())
             AnimationTemplate.DYNAMIC_FLOW_DIAGRAM ->
                 DynamicFlowDiagramCanvas(p, e, spec, focusIndex, language, Modifier.fillMaxSize())
         }
@@ -218,23 +353,35 @@ fun TopicAnimationStageCard(
     modifier: Modifier = Modifier
 ) {
     val isHi = language == AppLanguage.HINDI
+    var showFormula by remember(spec.animationTemplate) { mutableStateOf(true) }
+    var compareAlternate by remember(spec.animationTemplate, spec.animationPlan?.soundTopicKey) { mutableStateOf(false) }
+    var selectedExplainIdx by remember(spec.animationTemplate, sceneIndex) { mutableStateOf<Int?>(null) }
+
     val timeline = rememberAnimationTimeline(
         isPlaying = isPlaying,
         speedMultiplier = speedMultiplier,
         cycleDurationSeconds = cycleDurationFor(spec.animationTemplate),
-        resetKey = Pair(spec.animationTemplate, replayTrigger)
+        resetKey = Triple(spec.animationTemplate, spec.animationPlan?.soundTopicKey, replayTrigger)
     )
 
     LaunchedAnimationSoundSync(
         template = spec.animationTemplate,
         progress = timeline.progress,
         isPlaying = isPlaying,
+        animationPlan = spec.animationPlan,
+        sceneIndex = sceneIndex,
         onCue = onSoundCue
     )
 
     val safeSceneCount = sceneCount.coerceAtLeast(1)
     val safeSceneIdx = sceneIndex.coerceIn(0, safeSceneCount - 1)
     val percent = (timeline.progress * 100f).toInt().coerceIn(0, 100)
+    val styleLabel = spec.animationPlan?.style?.displayLabel(language)
+    val badgeText = if (styleLabel != null) {
+        "${spec.animationTemplate.displayBadge(language)} • $styleLabel"
+    } else {
+        spec.animationTemplate.displayBadge(language)
+    }
 
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -243,7 +390,7 @@ fun TopicAnimationStageCard(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            // Header row with title + localized template badge + scene counter
+            // Header row with title + template/style badge + scene counter
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -273,7 +420,7 @@ fun TopicAnimationStageCard(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = spec.animationTemplate.displayBadge(language),
+                        text = badgeText,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary,
                         maxLines = 1,
@@ -304,6 +451,40 @@ fun TopicAnimationStageCard(
                 }
             }
 
+            // Honest Fallback Notice when no bespoke physics/science template matched
+            if (spec.animationPlan?.isExactMatch == false) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.72f),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 2.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Info,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = spec.animationPlan.fallbackReason ?: if (isHi) {
+                                "इस विषय के लिए अभी इंटरैक्टिव अवधारणा आरेख दिखाया जा रहा है।"
+                            } else {
+                                "Showing an interactive concept diagram while a dedicated simulation is planned."
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+            }
+
             // Live Interactive Animation Viewport
             Box(
                 modifier = Modifier
@@ -317,6 +498,9 @@ fun TopicAnimationStageCard(
                     focusIndex = focusIndex,
                     language = language,
                     timeline = timeline,
+                    sceneIndex = safeSceneIdx,
+                    showFormula = showFormula,
+                    compareAlternate = compareAlternate,
                     modifier = Modifier.fillMaxSize()
                 )
             }
@@ -467,12 +651,65 @@ fun TopicAnimationStageCard(
                 }
             }
 
-            // Interactive node selector pills synced with animation focus
+            // Formula & Compare interactive toggle chips
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                FilterChip(
+                    selected = showFormula,
+                    onClick = { showFormula = !showFormula },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Rounded.Functions,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    },
+                    label = {
+                        Text(
+                            text = if (showFormula) {
+                                if (isHi) "सूत्र: दिखाएँ" else "Formulas: On"
+                            } else {
+                                if (isHi) "सूत्र: छिपाएँ" else "Formulas: Off"
+                            },
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                    },
+                    modifier = Modifier.testTag("toggle_formula_chip")
+                )
+
+                if (supportsCompareToggle(spec)) {
+                    FilterChip(
+                        selected = compareAlternate,
+                        onClick = { compareAlternate = !compareAlternate },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Rounded.CompareArrows,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        },
+                        label = {
+                            Text(
+                                text = compareLabel(spec, compareAlternate, language),
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                        },
+                        modifier = Modifier.testTag("toggle_compare_chip")
+                    )
+                }
+            }
+
+            // Interactive node selector pills synced with animation focus (tap to explain!)
             if (spec.visualNodes.isNotEmpty()) {
                 LazyRow(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 12.dp),
+                        .padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 10.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     itemsIndexed(spec.visualNodes) { idx, node ->
@@ -487,7 +724,10 @@ fun TopicAnimationStageCard(
                                 .minimumInteractiveComponentSize()
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(bg)
-                                .clickable { onSelectFocusNode(idx) }
+                                .clickable {
+                                    onSelectFocusNode(idx)
+                                    selectedExplainIdx = if (selectedExplainIdx == idx) null else idx
+                                }
                                 .padding(horizontal = 10.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -517,9 +757,41 @@ fun TopicAnimationStageCard(
                         }
                     }
                 }
+
+                // Tap-to-explain detail strip for selected label/object
+                val activeExplain = selectedExplainIdx?.let { spec.visualNodes.getOrNull(it) }
+                if (activeExplain != null && activeExplain.subtitle.isNotBlank()) {
+                    val plannedObj = spec.animationPlan?.scenes?.getOrNull(safeSceneIdx)?.objects?.getOrNull(selectedExplainIdx ?: 0)
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 12.dp, end = 12.dp, bottom = 12.dp)
+                    ) {
+                        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                            Text(
+                                text = activeExplain.label,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                            Text(
+                                text = if (isHi && !plannedObj?.descriptionHindi.isNullOrBlank()) {
+                                    plannedObj?.descriptionHindi.orEmpty()
+                                } else {
+                                    activeExplain.subtitle
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                        }
+                    }
+                }
             } else {
                 Spacer(modifier = Modifier.height(8.dp))
             }
         }
     }
 }
+

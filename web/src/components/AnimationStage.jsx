@@ -715,7 +715,391 @@ function renderFlowDiagram(ctx, w, h, t, lang, nodes, focus) {
   });
 }
 
-function AnimationCanvas({ template, nodes, lang, focusIndex, playing, speed, fullscreen }) {
+function renderSoundWave(ctx, w, h, t, lang, showFormula, compareAlt) {
+  const tubeTop = h * 0.24;
+  const tubeH = h * 0.34;
+  const x0 = w * 0.14;
+  const x1 = w * 0.90;
+  const span = x1 - x0;
+  const k = (Math.PI * 4) / span;
+  const phase = t * 3.1;
+  const amp = compareAlt ? 7 : 15;
+
+  // Source tuning speaker
+  const vib = Math.sin(phase) * (compareAlt ? 2 : 5);
+  drawRoundedBox(ctx, w * 0.05 + vib, tubeTop + 16, 26, tubeH - 32, 8, "#0284c7", "#38bdf8");
+  drawRoundedBox(ctx, x0, tubeTop, span, tubeH, 14, "rgba(15,23,42,0.7)", "#334155");
+
+  // Particles with exact longitudinal displacement: Δx = +A sin(kx - ωt)
+  // Compression (C) is where -d(Δx)/dx = -cos(kx - ωt) is MAXIMUM (where sin crosses 0 going down, i.e., cos = -1)
+  const cols = 22;
+  const rows = 5;
+  for (let c = 0; c <= cols; c++) {
+    const eqX = x0 + 18 + (c / cols) * (span - 36);
+    const theta = k * (eqX - x0) - phase;
+    const dx = amp * Math.sin(theta);
+    const densityNorm = -Math.cos(theta); // +1 = C, -1 = R
+    const col = densityNorm > 0.35 ? "#38bdf8" : densityNorm < -0.35 ? "#f59e0b" : "#94a3b8";
+    for (let r = 0; r < rows; r++) {
+      const py = tubeTop + 20 + (r / (rows - 1)) * (tubeH - 40);
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.arc(Math.max(x0 + 6, Math.min(x1 - 6, eqX + dx)), py, densityNorm > 0.35 ? 4.2 : 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Aligned density graph: y = baseY - amp * (-cos(theta))
+  const gBase = h * 0.74;
+  const gAmp = h * (compareAlt ? 0.045 : 0.09);
+  ctx.strokeStyle = "#475569";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(x0, gBase);
+  ctx.lineTo(x1, gBase);
+  ctx.stroke();
+
+  ctx.strokeStyle = "#38bdf8";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  for (let px = x0; px <= x1; px += 4) {
+    const theta = k * (px - x0) - phase;
+    const py = gBase - (-Math.cos(theta)) * gAmp;
+    if (px === x0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+
+  // Exact C and R labels synced with -cos maxima/minima
+  ctx.font = "700 12px 'Plus Jakarta Sans', 'Noto Sans Devanagari', sans-serif";
+  ctx.textAlign = "center";
+  for (let m = -2; m <= 6; m++) {
+    const cX = x0 + (phase + Math.PI + m * Math.PI * 2) / k;
+    if (cX > x0 + 20 && cX < x1 - 20) {
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillText("C", cX, tubeTop - 8);
+    }
+    const rX = x0 + (phase + m * Math.PI * 2) / k;
+    if (rX > x0 + 20 && rX < x1 - 20) {
+      ctx.fillStyle = "#f59e0b";
+      ctx.fillText("R", rX, tubeTop - 8);
+    }
+  }
+
+  if (showFormula) {
+    ctx.fillStyle = "#fde68a";
+    ctx.font = "700 13px 'Plus Jakarta Sans', sans-serif";
+    ctx.fillText(
+      lang === "hi"
+        ? "v = f × λ  •  C = उच्च घनत्व (संपीड़न), R = निम्न घनत्व (विरलन)"
+        : "v = f × λ  •  C = Compression (High Density), R = Rarefaction (Low Density)",
+      w / 2,
+      h * 0.90
+    );
+  }
+}
+
+function renderSoundAnimeStory(ctx, w, h, t, lang, showFormula, compareAlt) {
+  const pulse = (t * 0.45) % 1;
+  // Original explorer character ("Aarav") on the left
+  const ax = w * 0.16;
+  const ay = h * 0.56;
+  ctx.fillStyle = "#0ea5e9";
+  ctx.beginPath();
+  ctx.arc(ax, ay - 36, 22, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#fde68a";
+  ctx.beginPath();
+  ctx.arc(ax + 4, ay - 34, 15, 0, Math.PI * 2);
+  ctx.fill();
+  drawRoundedBox(ctx, ax - 18, ay - 14, 36, 56, 12, "#2563eb", "#93c5fd");
+  // Sound rings emitted forward
+  for (let i = 0; i < 4; i++) {
+    const r = ((pulse + i * 0.25) % 1) * (w * 0.65);
+    const alpha = 1 - r / (w * 0.65);
+    ctx.strokeStyle = `rgba(56,189,248,${alpha * 0.8})`;
+    ctx.lineWidth = compareAlt ? 2 : 4;
+    ctx.beginPath();
+    ctx.arc(ax + 34, ay, r, -0.75, 0.75);
+    ctx.stroke();
+  }
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "700 13px 'Plus Jakarta Sans', 'Noto Sans Devanagari', sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(
+    lang === "hi" ? "आरव का ध्वनि स्पंद • मूल शैक्षिक एनीमे प्रदर्शन" : "Aarav's Sound Pulse • Original Educational Anime Demo",
+    w * 0.54,
+    h * 0.16
+  );
+  // Highlighted single oscillating particle
+  const px = w * 0.55 + Math.sin(t * 4) * (compareAlt ? 10 : 20);
+  ctx.strokeStyle = "#fde047";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(w * 0.55, h * 0.56, 24, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = "#fde047";
+  ctx.beginPath();
+  ctx.arc(px, h * 0.56, 8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#cbd5e1";
+  ctx.font = "600 12px 'Plus Jakarta Sans', sans-serif";
+  ctx.fillText(lang === "hi" ? "कण अपनी जगह दोलन करता है" : "Particle oscillates in place", w * 0.55, h * 0.70);
+  if (showFormula) {
+    ctx.fillStyle = "#fde68a";
+    ctx.fillText("v = f × λ   •   T = 1 / f   •   Echo ≥ 17.2 m", w * 0.54, h * 0.88);
+  }
+}
+
+function renderDistanceMotion(ctx, w, h, t, lang, showFormula) {
+  const p = (t * 0.25) % 1;
+  const roadY = h * 0.62;
+  const startX = w * 0.14;
+  const endX = w * 0.86;
+  ctx.fillStyle = "#334155";
+  ctx.fillRect(0, roadY, w, 46);
+  ctx.strokeStyle = "#facc15";
+  ctx.setLineDash([14, 12]);
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(0, roadY + 23);
+  ctx.lineTo(w, roadY + 23);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  const carX = startX + p * (endX - startX);
+  drawRoundedBox(ctx, carX - 30, roadY - 18, 60, 26, 8, "#38bdf8", "#e0f2fe");
+  ctx.fillStyle = "#0f172a";
+  ctx.beginPath();
+  ctx.arc(carX - 16, roadY + 10, 7, 0, Math.PI * 2);
+  ctx.arc(carX + 16, roadY + 10, 7, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "700 13px 'Plus Jakarta Sans', sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("A (0 m)", startX, roadY + 66);
+  ctx.fillText("B (100 m)", endX, roadY + 66);
+  drawArrow(ctx, startX, roadY - 46, carX, roadY - 46, "#34d399", 3, `${Math.round(p * 100)} m`, -10);
+  if (showFormula) {
+    ctx.fillStyle = "#fde68a";
+    ctx.fillText("Distance = Speed × Time   (d = v × t)", w / 2, h * 0.18);
+  }
+}
+
+function renderGravity(ctx, w, h, t, lang, showFormula) {
+  const p = (t * 0.45) % 1;
+  const gY = h * 0.80;
+  ctx.fillStyle = "#166534";
+  ctx.fillRect(0, gY, w, h - gY);
+  const y = h * 0.18 + p * p * (gY - h * 0.24);
+  ctx.fillStyle = "#ef4444";
+  ctx.beginPath();
+  ctx.arc(w / 2, y, 16, 0, Math.PI * 2);
+  ctx.fill();
+  drawArrow(ctx, w / 2, y + 18, w / 2, Math.min(gY - 4, y + 62), "#facc15", 4, "g = 9.8 m/s²", 0);
+  if (showFormula) {
+    ctx.fillStyle = "#fde68a";
+    ctx.font = "700 13px 'Plus Jakarta Sans', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(lang === "hi" ? "मुक्त पतन: s = ½ g t²  •  v = g t" : "Free Fall: s = ½ g t²  •  v = g t", w / 2, h * 0.14);
+  }
+}
+
+function renderPendulum(ctx, w, h, t, lang, showFormula) {
+  const px = w / 2;
+  const py = h * 0.14;
+  const len = h * 0.56;
+  const theta = Math.sin(t * 2.2) * 0.58;
+  const bx = px + Math.sin(theta) * len;
+  const by = py + Math.cos(theta) * len;
+  ctx.strokeStyle = "#cbd5e1";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(px, py);
+  ctx.lineTo(bx, by);
+  ctx.stroke();
+  ctx.fillStyle = "#f59e0b";
+  ctx.beginPath();
+  ctx.arc(bx, by, 18, 0, Math.PI * 2);
+  ctx.fill();
+  if (showFormula) {
+    ctx.fillStyle = "#fde68a";
+    ctx.font = "700 13px 'Plus Jakarta Sans', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("T = 2π √(L / g)  •  KE ↔ PE", w / 2, h * 0.88);
+  }
+}
+
+function renderTissues(ctx, w, h, t, lang) {
+  const pulse = 0.5 + 0.5 * Math.sin(t * 2);
+  drawRoundedBox(ctx, w * 0.08, h * 0.22, w * 0.38, h * 0.58, 16, "rgba(22,101,52,0.55)", "#4ade80");
+  drawRoundedBox(ctx, w * 0.54, h * 0.22, w * 0.38, h * 0.58, 16, "rgba(131,24,67,0.5)", "#f472b6");
+  ctx.fillStyle = "#ecfdf5";
+  ctx.font = "700 13px 'Plus Jakarta Sans', sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(lang === "hi" ? "पादप ऊतक (Plant)" : "Plant Tissues", w * 0.27, h * 0.30);
+  ctx.fillText(lang === "hi" ? "जंतु ऊतक (Animal)" : "Animal Tissues", w * 0.73, h * 0.30);
+  const pLabels = ["Meristematic", "Parenchyma", "Xylem & Phloem"];
+  const aLabels = ["Epithelial", "Muscular", "Nervous"];
+  pLabels.forEach((lbl, i) => {
+    drawRoundedBox(ctx, w * 0.13, h * (0.37 + i * 0.13), w * 0.28, h * 0.10, 8, `rgba(34,197,94,${0.3 + pulse * 0.18})`, "#86efac");
+    ctx.fillStyle = "#f8fafc";
+    ctx.fillText(lbl, w * 0.27, h * (0.43 + i * 0.13));
+  });
+  aLabels.forEach((lbl, i) => {
+    drawRoundedBox(ctx, w * 0.59, h * (0.37 + i * 0.13), w * 0.28, h * 0.10, 8, `rgba(244,114,182,${0.3 + pulse * 0.18})`, "#fbcfe8");
+    ctx.fillStyle = "#f8fafc";
+    ctx.fillText(lbl, w * 0.73, h * (0.43 + i * 0.13));
+  });
+}
+
+function renderElectricCircuit(ctx, w, h, t, lang, showFormula, compareAlt) {
+  const highR = compareAlt;
+  const l = w * 0.16, r = w * 0.84, top = h * 0.28, bot = h * 0.72;
+  ctx.strokeStyle = "#94a3b8";
+  ctx.lineWidth = 5;
+  ctx.strokeRect(l, top, r - l, bot - top);
+  ctx.fillStyle = highR ? "rgba(250,204,21,0.35)" : "rgba(250,204,21,0.85)";
+  ctx.beginPath();
+  ctx.arc(w / 2, top, 24, 0, Math.PI * 2);
+  ctx.fill();
+  drawRoundedBox(ctx, r - 18, h * 0.42, 36, h * 0.16, 8, highR ? "#ef4444" : "#34d399");
+  const spd = highR ? 0.35 : 0.95;
+  for (let i = 0; i < 10; i++) {
+    const u = (t * spd * 0.4 + i / 10) % 1;
+    let x = l, y = top;
+    if (u < 0.25) { x = l + (u / 0.25) * (r - l); y = top; }
+    else if (u < 0.5) { x = r; y = top + ((u - 0.25) / 0.25) * (bot - top); }
+    else if (u < 0.75) { x = r - ((u - 0.5) / 0.25) * (r - l); y = bot; }
+    else { x = l; y = bot - ((u - 0.75) / 0.25) * (bot - top); }
+    ctx.fillStyle = "#38bdf8";
+    ctx.beginPath();
+    ctx.arc(x, y, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  if (showFormula) {
+    ctx.fillStyle = "#fde68a";
+    ctx.font = "700 13px 'Plus Jakarta Sans', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(highR ? "I = V/R  •  12V / 12Ω = 1.0 A" : "I = V/R  •  12V / 4Ω = 3.0 A", w / 2, h * 0.88);
+  }
+}
+
+function renderChemicalReaction(ctx, w, h, t, lang, showFormula) {
+  const p = (t * 0.35) % 1;
+  const cx = w / 2, cy = h * 0.50;
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "700 13px 'Plus Jakarta Sans', sans-serif";
+  ctx.textAlign = "center";
+  if (p < 0.45) {
+    const s = p / 0.45;
+    const xL = w * 0.24 + s * w * 0.16;
+    const xR = w * 0.76 - s * w * 0.16;
+    ctx.fillStyle = "#38bdf8"; ctx.beginPath(); ctx.arc(xL - 10, cy - 22, 10, 0, Math.PI * 2); ctx.arc(xL + 10, cy - 22, 10, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#ef4444"; ctx.beginPath(); ctx.arc(xR - 14, cy, 16, 0, Math.PI * 2); ctx.arc(xR + 14, cy, 16, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#e2e8f0"; ctx.fillText("2H₂ + O₂ (Reactants)", cx, h * 0.22);
+  } else {
+    [cx - 72, cx + 72].forEach((ox) => {
+      ctx.fillStyle = "#ef4444"; ctx.beginPath(); ctx.arc(ox, cy, 17, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#38bdf8"; ctx.beginPath(); ctx.arc(ox - 16, cy + 16, 10, 0, Math.PI * 2); ctx.arc(ox + 16, cy + 16, 10, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.fillStyle = "#86efac"; ctx.fillText("2H₂O (Water Molecules)", cx, h * 0.22);
+  }
+  if (showFormula) {
+    ctx.fillStyle = "#fde68a";
+    ctx.fillText("2H₂ + O₂  →  2H₂O", cx, h * 0.86);
+  }
+}
+
+function renderLightOptics(ctx, w, h, t, lang, showFormula, compareAlt) {
+  const cx = w / 2, cy = h * 0.56;
+  ctx.strokeStyle = "#475569";
+  ctx.setLineDash([8, 6]);
+  ctx.beginPath(); ctx.moveTo(cx, h * 0.18); ctx.lineTo(cx, h * 0.82); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.strokeStyle = "#94a3b8";
+  ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(w * 0.12, cy); ctx.lineTo(w * 0.88, cy); ctx.stroke();
+  drawArrow(ctx, w * 0.22, h * 0.24, cx, cy, "#fde047", 3.5, "Incident", -12);
+  if (compareAlt) {
+    drawArrow(ctx, cx, cy, w * 0.67, h * 0.84, "#38bdf8", 3.5, "Refracted", 14);
+    if (showFormula) { ctx.fillStyle = "#fde68a"; ctx.textAlign = "center"; ctx.fillText("Refraction: Light bends toward normal", cx, h * 0.90); }
+  } else {
+    drawArrow(ctx, cx, cy, w * 0.78, h * 0.24, "#34d399", 3.5, "Reflected", -12);
+    if (showFormula) { ctx.fillStyle = "#fde68a"; ctx.textAlign = "center"; ctx.fillText("Law of Reflection: ∠i = ∠r", cx, h * 0.90); }
+  }
+}
+
+function renderCell(ctx, w, h, t) {
+  const pulse = 0.5 + 0.5 * Math.sin(t * 2.5);
+  drawRoundedBox(ctx, w * 0.10, h * 0.22, w * 0.36, h * 0.56, 22, "#14532d", "#4ade80");
+  ctx.fillStyle = "#a855f7"; ctx.beginPath(); ctx.arc(w * 0.22, h * 0.44, 18 + pulse * 2, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#38bdf8"; ctx.beginPath(); ctx.arc(w * 0.34, h * 0.56, 24, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#ecfdf5"; ctx.font = "700 13px 'Plus Jakarta Sans', sans-serif"; ctx.textAlign = "center";
+  ctx.fillText("Plant Cell (Cell Wall)", w * 0.28, h * 0.86);
+
+  ctx.fillStyle = "#1e3a8a"; ctx.beginPath(); ctx.ellipse(w * 0.72, h * 0.50, w * 0.17, h * 0.26, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "#60a5fa"; ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = "#a855f7"; ctx.beginPath(); ctx.arc(w * 0.72, h * 0.50, 20 + pulse * 2, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#eff6ff"; ctx.fillText("Animal Cell (Membrane)", w * 0.72, h * 0.86);
+}
+
+function renderWaterCycle(ctx, w, h, t) {
+  const p = (t * 0.25) % 1;
+  ctx.fillStyle = "#0369a1"; ctx.fillRect(0, h * 0.74, w * 0.54, h * 0.26);
+  ctx.fillStyle = "#166534"; ctx.fillRect(w * 0.54, h * 0.68, w * 0.46, h * 0.32);
+  ctx.fillStyle = "#facc15"; ctx.beginPath(); ctx.arc(w * 0.16, h * 0.20, 24, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#e2e8f0"; ctx.beginPath(); ctx.ellipse(w * 0.66, h * 0.24, 62, 24, 0, 0, Math.PI * 2); ctx.fill();
+  for (let i = 0; i < 4; i++) {
+    const u = (p + i * 0.25) % 1;
+    ctx.fillStyle = "#38bdf8";
+    ctx.beginPath(); ctx.arc(w * (0.18 + i * 0.08), h * (0.72 - u * 0.44), 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(w * (0.58 + i * 0.06), h * (0.30 + u * 0.38), 4.5, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.fillStyle = "#f8fafc"; ctx.font = "700 12px 'Plus Jakarta Sans', sans-serif"; ctx.textAlign = "center";
+  ctx.fillText("Evaporation ↑", w * 0.28, h * 0.60);
+  ctx.fillText("Condensation", w * 0.66, h * 0.13);
+  ctx.fillText("Precipitation ↓", w * 0.68, h * 0.48);
+}
+
+function renderCivics(ctx, w, h, t) {
+  const active = Math.floor(t * 0.8) % 3;
+  const pillars = [
+    { lbl: "Legislature", sub: "Makes Laws", c: "#3b82f6" },
+    { lbl: "Executive", sub: "Implements Laws", c: "#f59e0b" },
+    { lbl: "Judiciary", sub: "Protects Rights", c: "#10b981" },
+  ];
+  pillars.forEach((p, i) => {
+    const x = w * (0.08 + i * 0.30);
+    drawRoundedBox(ctx, x, h * 0.36, w * 0.24, h * 0.36, 14, i === active ? p.c : "#1e293b", p.c);
+    ctx.fillStyle = "#f8fafc"; ctx.font = "700 13px 'Plus Jakarta Sans', sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(p.lbl, x + w * 0.12, h * 0.52);
+    ctx.font = "500 11px 'Plus Jakarta Sans', sans-serif";
+    ctx.fillText(p.sub, x + w * 0.12, h * 0.60);
+  });
+  drawRoundedBox(ctx, w * 0.24, h * 0.12, w * 0.52, h * 0.14, 10, "#4338ca", "#818cf8");
+  ctx.fillStyle = "#f8fafc"; ctx.font = "700 13px 'Plus Jakarta Sans', sans-serif"; ctx.textAlign = "center";
+  ctx.fillText("Constitution • Checks & Balances", w / 2, h * 0.205);
+}
+
+function renderGrammar(ctx, w, h, t) {
+  const active = Math.floor(t * 0.9) % 3;
+  const parts = [
+    { lbl: "Subject", ex: "Aarav", c: "#38bdf8" },
+    { lbl: "Verb", ex: "reads", c: "#f59e0b" },
+    { lbl: "Object", ex: "science", c: "#34d399" },
+  ];
+  parts.forEach((p, i) => {
+    const x = w * (0.08 + i * 0.30);
+    drawRoundedBox(ctx, x, h * 0.34, w * 0.24, h * 0.32, 14, i === active ? p.c : "#1e293b", p.c);
+    ctx.fillStyle = i === active ? "#0f172a" : "#f8fafc";
+    ctx.font = "700 14px 'Plus Jakarta Sans', sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(p.lbl, x + w * 0.12, h * 0.47);
+    ctx.font = "600 12px 'Plus Jakarta Sans', sans-serif";
+    ctx.fillText(p.ex, x + w * 0.12, h * 0.57);
+  });
+}
+
+function AnimationCanvas({ template, nodes, lang, focusIndex, playing, speed, fullscreen, showFormula, compareAlt }) {
   const canvasRef = useRef(null);
   const timeRef = useRef(0);
 
@@ -748,6 +1132,45 @@ function AnimationCanvas({ template, nodes, lang, focusIndex, playing, speed, fu
 
       const t = timeRef.current;
       switch (template) {
+        case "SOUND_WAVE":
+          renderSoundWave(ctx, w, h, t, lang, showFormula, compareAlt);
+          break;
+        case "SOUND_ANIME_STORY":
+          renderSoundAnimeStory(ctx, w, h, t, lang, showFormula, compareAlt);
+          break;
+        case "DISTANCE_MOTION":
+          renderDistanceMotion(ctx, w, h, t, lang, showFormula);
+          break;
+        case "GRAVITY_FREE_FALL":
+          renderGravity(ctx, w, h, t, lang, showFormula);
+          break;
+        case "PENDULUM_OSCILLATION":
+          renderPendulum(ctx, w, h, t, lang, showFormula);
+          break;
+        case "PLANT_ANIMAL_TISSUES":
+          renderTissues(ctx, w, h, t, lang);
+          break;
+        case "ELECTRIC_CIRCUIT":
+          renderElectricCircuit(ctx, w, h, t, lang, showFormula, compareAlt);
+          break;
+        case "CHEMICAL_REACTION":
+          renderChemicalReaction(ctx, w, h, t, lang, showFormula);
+          break;
+        case "LIGHT_OPTICS":
+          renderLightOptics(ctx, w, h, t, lang, showFormula, compareAlt);
+          break;
+        case "PLANT_ANIMAL_CELL":
+          renderCell(ctx, w, h, t);
+          break;
+        case "WATER_CYCLE_MAP":
+          renderWaterCycle(ctx, w, h, t);
+          break;
+        case "CIVICS_DEMOCRACY":
+          renderCivics(ctx, w, h, t);
+          break;
+        case "GRAMMAR_BUILDER":
+          renderGrammar(ctx, w, h, t);
+          break;
         case "NEWTON_ACTION_REACTION":
           renderNewton(ctx, w, h, t, lang, focusIndex);
           break;
@@ -788,7 +1211,7 @@ function AnimationCanvas({ template, nodes, lang, focusIndex, playing, speed, fu
 
     rafId = requestAnimationFrame(drawFrame);
     return () => cancelAnimationFrame(rafId);
-  }, [template, nodes, lang, focusIndex, playing, speed]);
+  }, [template, nodes, lang, focusIndex, playing, speed, showFormula, compareAlt]);
 
   return (
     <canvas
@@ -811,6 +1234,15 @@ export default function AnimationStage({
   const [speed, setSpeed] = useState(1);
   const [focusIndex, setFocusIndex] = useState(initialFocusIndex);
   const [fullscreen, setFullscreen] = useState(false);
+  const [showFormula, setShowFormula] = useState(true);
+  const [compareAlt, setCompareAlt] = useState(false);
+
+  const supportsCompare = [
+    "SOUND_WAVE",
+    "SOUND_ANIME_STORY",
+    "ELECTRIC_CIRCUIT",
+    "LIGHT_OPTICS",
+  ].includes(template);
 
   useEffect(() => {
     setFocusIndex(initialFocusIndex || 0);
@@ -838,6 +1270,24 @@ export default function AnimationStage({
         <button type="button" className="stage-btn" onClick={cycleSpeed} data-testid="animation-speed-btn">
           {speed}x
         </button>
+        <button
+          type="button"
+          className="stage-btn"
+          onClick={() => setShowFormula((s) => !s)}
+          data-testid="animation-formula-btn"
+        >
+          {showFormula ? (lang === "hi" ? "सूत्र: चालू" : "Formulas: On") : lang === "hi" ? "सूत्र: बंद" : "Formulas: Off"}
+        </button>
+        {supportsCompare && (
+          <button
+            type="button"
+            className="stage-btn"
+            onClick={() => setCompareAlt((c) => !c)}
+            data-testid="animation-compare-btn"
+          >
+            {compareAlt ? (lang === "hi" ? "तुलना B" : "Compare B") : lang === "hi" ? "तुलना A" : "Compare A"}
+          </button>
+        )}
         <button
           type="button"
           className="stage-btn"
@@ -871,6 +1321,13 @@ export default function AnimationStage({
 
   return (
     <>
+      {template === "DYNAMIC_FLOW_DIAGRAM" && (
+        <div style={{ fontSize: "0.78rem", color: "#f59e0b", marginBottom: 6 }}>
+          {lang === "hi"
+            ? "नोट: इस विषय के लिए अभी इंटरैक्टिव अवधारणा आरेख दिखाया जा रहा है।"
+            : "Note: Showing an interactive concept diagram while a bespoke simulation is planned."}
+        </div>
+      )}
       <div className="stage-wrapper">
         <AnimationCanvas
           template={template}
@@ -880,6 +1337,8 @@ export default function AnimationStage({
           playing={playing}
           speed={speed}
           fullscreen={false}
+          showFormula={showFormula}
+          compareAlt={compareAlt}
         />
         {stageControls(false)}
       </div>
@@ -917,6 +1376,8 @@ export default function AnimationStage({
               playing={playing}
               speed={speed}
               fullscreen={true}
+              showFormula={showFormula}
+              compareAlt={compareAlt}
             />
             {stageControls(true)}
           </div>

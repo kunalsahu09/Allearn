@@ -57,7 +57,15 @@ private fun fullScreenDurationFor(template: AnimationTemplate): Float = when (te
     AnimationTemplate.GRAVITY_FREE_FALL -> 5.5f
     AnimationTemplate.PENDULUM_OSCILLATION -> 3.6f
     AnimationTemplate.SOUND_WAVE -> 4.5f
+    AnimationTemplate.SOUND_ANIME_STORY -> 5.5f
+    AnimationTemplate.ELECTRIC_CIRCUIT -> 6f
+    AnimationTemplate.CHEMICAL_REACTION -> 7f
+    AnimationTemplate.LIGHT_OPTICS -> 6.5f
     AnimationTemplate.PLANT_ANIMAL_TISSUES -> 8f
+    AnimationTemplate.PLANT_ANIMAL_CELL -> 8f
+    AnimationTemplate.WATER_CYCLE_MAP -> 9f
+    AnimationTemplate.CIVICS_DEMOCRACY -> 8f
+    AnimationTemplate.GRAMMAR_BUILDER -> 7f
     AnimationTemplate.PHOTOSYNTHESIS -> 8f
     AnimationTemplate.DIGESTIVE_SYSTEM -> 9f
     AnimationTemplate.SOLAR_SYSTEM -> 12f
@@ -91,12 +99,14 @@ fun FullScreenAnimationOverlay(
         isPlaying = isPlaying,
         speedMultiplier = speedMultiplier,
         cycleDurationSeconds = fullScreenDurationFor(visualSpec.animationTemplate),
-        resetKey = Pair(visualSpec.animationTemplate, replayTrigger)
+        resetKey = Triple(visualSpec.animationTemplate, visualSpec.animationPlan?.soundTopicKey, replayTrigger)
     )
     LaunchedAnimationSoundSync(
         template = visualSpec.animationTemplate,
         progress = timeline.progress,
         isPlaying = isPlaying,
+        animationPlan = visualSpec.animationPlan,
+        sceneIndex = safeSceneIdx,
         onCue = onSoundCue
     )
     val percent = (timeline.progress * 100f).toInt().coerceIn(0, 100)
@@ -170,6 +180,7 @@ fun FullScreenAnimationOverlay(
                     focusIndex = focusIndex,
                     language = language,
                     timeline = timeline,
+                    sceneIndex = safeSceneIdx,
                     modifier = Modifier.fillMaxSize()
                 )
             }

@@ -491,6 +491,32 @@ class LearnVisuallyViewModel(
         goHome()
     }
 
+    fun openSoundWavesHub() {
+        voiceController.stop()
+        _screen.value = AppScreen.SoundWavesHub
+    }
+
+    fun openSoundTopic(topicKey: String) {
+        voiceController.stop()
+        val course = com.example.data.SoundWavesChapterData.buildSoundTopicCourse(topicKey, appLanguage.value)
+        soundEngine.play(EducationalCue.STEP_CHIME)
+        _screen.value = AppScreen.Learning(course = course, initialLessonIndex = 0)
+    }
+
+    fun openAnimeSoundStory() {
+        voiceController.stop()
+        val course = com.example.data.SoundWavesChapterData.buildAnimeSoundCourse(appLanguage.value)
+        soundEngine.play(EducationalCue.WAVE_PULSE)
+        _screen.value = AppScreen.Learning(course = course, initialLessonIndex = 0)
+    }
+
+    fun openSoundChapterTest() {
+        voiceController.stop()
+        val course = com.example.data.SoundWavesChapterData.buildChapterTestCourse(appLanguage.value)
+        soundEngine.play(EducationalCue.STEP_CHIME)
+        _screen.value = AppScreen.Quiz(course = course)
+    }
+
     fun goHome() {
         voiceController.stop()
         _screen.value = AppScreen.Home

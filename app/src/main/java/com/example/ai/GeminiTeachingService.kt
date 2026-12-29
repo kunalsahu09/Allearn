@@ -1,6 +1,8 @@
 package com.example.ai
 
 import android.util.Log
+import com.example.data.AnimationMotionType
+import com.example.data.AnimationStyle
 import com.example.data.AnimationTemplate
 import com.example.data.AppLanguage
 import com.example.data.CurriculumContext
@@ -68,7 +70,7 @@ class GeminiTeachingService {
                 properties = mapOf(
                     "animationTemplate" to Schema.enumeration(
                         values = AnimationTemplate.entries.map { it.wireName },
-                        description = "Choose the SINGLE most scientifically accurate template: PLANT_ANIMAL_TISSUES for plant/animal tissues (meristematic, parenchyma, xylem, phloem, epithelial, muscular, nervous); PENDULUM_OSCILLATION for simple pendulum/oscillation/time period; SOUND_WAVE for sound waves/compression/rarefaction/wavelength; DISTANCE_MOTION for distance/displacement/speed/velocity/motion along a road; GRAVITY_FREE_FALL for gravity/free-fall/weight/g; NEWTON_ACTION_REACTION for action-reaction forces; PHOTOSYNTHESIS for plant photosynthesis; HUMAN_HEART for heart/blood circulation; DIGESTIVE_SYSTEM for digestion; VOLCANO_ERUPTION for volcanoes/magma; SOLAR_SYSTEM for planets/orbits; PYTHAGORAS_TRIANGLE for Pythagoras/right triangles; ATOMIC_STRUCTURE for atoms/Bohr shells/bonding; SUPPLY_DEMAND_GRAPH for supply/demand/equilibrium; HISTORICAL_TIMELINE for chronological history/civics timelines; DYNAMIC_FLOW_DIAGRAM when no specialized template directly fits."
+                        description = "Choose the SINGLE most scientifically accurate template: SOUND_ANIME_STORY for anime sound pulse story; SOUND_WAVE for sound waves/production/propagation/medium/pitch/loudness/echo/reverberation/ultrasonic/infrasonic/echolocation; ELECTRIC_CIRCUIT for electricity/Ohm's law/circuits/current/voltage; CHEMICAL_REACTION for chemical reactions/equations/displacement/combustion; LIGHT_OPTICS for light/reflection/refraction/mirrors/lenses/prism; PLANT_ANIMAL_CELL for cells/organelles/prokaryotic/eukaryotic; PLANT_ANIMAL_TISSUES for plant/animal tissues; WATER_CYCLE_MAP for water cycle/evaporation/rain/rivers/monsoon; CIVICS_DEMOCRACY for constitution/democracy/elections/legislature/executive/judiciary; GRAMMAR_BUILDER for English/Hindi grammar/tenses/sandhi/samas; PENDULUM_OSCILLATION for simple pendulum; DISTANCE_MOTION for distance/displacement/speed/velocity; GRAVITY_FREE_FALL for gravity/free-fall; NEWTON_ACTION_REACTION for Newton's laws/forces; PHOTOSYNTHESIS for photosynthesis; HUMAN_HEART for heart/circulation; DIGESTIVE_SYSTEM for digestion; VOLCANO_ERUPTION for volcanoes; SOLAR_SYSTEM for solar system/orbits; PYTHAGORAS_TRIANGLE for geometry/Pythagoras/triangles; ATOMIC_STRUCTURE for atoms/Bohr shells/bonding; SUPPLY_DEMAND_GRAPH for supply/demand/equilibrium; HISTORICAL_TIMELINE for history timelines; DYNAMIC_FLOW_DIAGRAM only when none fit."
                     ),
                     "visualTitleHindi" to Schema.string(description = "Short visual title (English in BILINGUAL/ENGLISH mode)"),
                     "visualRelationLabel" to Schema.string(description = "Short label describing the process/relationship shown"),
@@ -83,8 +85,61 @@ class GeminiTeachingService {
                                 "colorHex" to Schema.string(description = "Hex color like #3B82F6, #10B981, #F59E0B, #8B5CF6, #EF4444, #06B6D4")
                             )
                         )
+                    ),
+                    "animationPlan" to Schema.obj(
+                        properties = mapOf(
+                            "style" to Schema.enumeration(
+                                values = AnimationStyle.entries.map { it.wireName },
+                                description = "Best educational visual style for this exact topic"
+                            ),
+                            "matchedTemplate" to Schema.enumeration(
+                                values = AnimationTemplate.entries.map { it.wireName }
+                            ),
+                            "soundTopicKey" to Schema.string(nullable = true),
+                            "scenes" to Schema.array(
+                                items = Schema.obj(
+                                    properties = mapOf(
+                                        "sceneNumber" to Schema.integer(),
+                                        "titleEnglish" to Schema.string(),
+                                        "titleHindi" to Schema.string(),
+                                        "descriptionHindi" to Schema.string(),
+                                        "descriptionEnglish" to Schema.string(),
+                                        "durationSeconds" to Schema.double(),
+                                        "soundEffectId" to Schema.enumeration(
+                                            values = listOf(
+                                                "HEARTBEAT", "PENDULUM_TICK", "ENGINE_PULSE", "FREE_FALL_SWEEP",
+                                                "WAVE_PULSE", "SOUND_VIBRATION", "ECHO_PING", "ULTRASOUND_PING",
+                                                "INFRASONIC_HUM", "CHEMICAL_FIZZ", "ELECTRIC_HUM", "ATOM_CHIME",
+                                                "NATURE_BREEZE", "VOLCANO_RUMBLE", "WATER_FLOW", "HISTORY_CHIME", "STEP_CHIME"
+                                            )
+                                        ),
+                                        "formula" to Schema.string(nullable = true),
+                                        "labels" to Schema.array(items = Schema.string()),
+                                        "narrationSyncCue" to Schema.string(),
+                                        "transitionType" to Schema.string(),
+                                        "objects" to Schema.array(
+                                            items = Schema.obj(
+                                                properties = mapOf(
+                                                    "id" to Schema.string(),
+                                                    "label" to Schema.string(),
+                                                    "kind" to Schema.string(),
+                                                    "xFrac" to Schema.double(),
+                                                    "yFrac" to Schema.double(),
+                                                    "colorHex" to Schema.string(),
+                                                    "motion" to Schema.enumeration(values = AnimationMotionType.entries.map { it.wireName }),
+                                                    "amplitude" to Schema.double()
+                                                )
+                                            )
+                                        )
+                                    ),
+                                    optionalProperties = listOf("formula")
+                                )
+                            )
+                        ),
+                        optionalProperties = listOf("soundTopicKey")
                     )
-                )
+                ),
+                optionalProperties = listOf("animationPlan")
             ),
             "lessons" to Schema.array(
                 items = Schema.obj(
@@ -176,7 +231,7 @@ class GeminiTeachingService {
                - HINDI: Preserve Hindi literary terms (संधि, समास, अलंकार, रस, मुहावरे) and explain them simply.
             3. Never invent fake textbook chapter numbers or pretend unsourced trivia is verbatim textbook content.
             4. If an uploaded PDF is provided, ground all explanations, definitions, and MCQs directly in that PDF.
-            5. Animation accuracy: choose a specialized animationTemplate ONLY when it directly demonstrates the concept (e.g., PLANT_ANIMAL_TISSUES for tissues, PENDULUM_OSCILLATION for pendulum, SOUND_WAVE for sound waves, DISTANCE_MOTION for distance/speed/time, GRAVITY_FREE_FALL for gravity). Otherwise choose DYNAMIC_FLOW_DIAGRAM with 4 accurate, concise nodes.
+            5. Animation accuracy (CRITICAL): NEVER assign an unrelated generic template. Match ELECTRIC_CIRCUIT for electricity/Ohm's law, CHEMICAL_REACTION for reactions, LIGHT_OPTICS for light/mirrors/lenses, PLANT_ANIMAL_CELL for cells, PLANT_ANIMAL_TISSUES for tissues, WATER_CYCLE_MAP for water cycle/geography, CIVICS_DEMOCRACY for constitution/elections, GRAMMAR_BUILDER for English/Hindi grammar, SOUND_WAVE/SOUND_ANIME_STORY for sound waves, PENDULUM_OSCILLATION for pendulum, DISTANCE_MOTION for distance/speed/time, GRAVITY_FREE_FALL for gravity. Always populate visualSpec.animationPlan with a matching style, synchronized soundEffectId, formulas, and 4 scene plans aligned 1-to-1 with the 4 lessons.
             6. Provide exactly 4 visualNodes aligned 1-to-1 with the 4 lesson steps (visualFocusIndex 0, 1, 2, 3). Keep node labels crisp (2-3 words).
             7. Write explanationHindi as 4-6 short, clear, warm sentences separated by '।' (Hindi) or '.' (English) for smooth sentence-by-sentence voice highlighting.
             8. Generate exactly 4 progressive lessons and 5 concept-based MCQs explaining WHY each answer is right.

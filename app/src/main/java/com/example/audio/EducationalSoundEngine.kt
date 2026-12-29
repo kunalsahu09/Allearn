@@ -27,12 +27,25 @@ enum class EducationalCue {
     FREE_FALL_SWEEP,
     IMPACT_SOFT,
     WAVE_PULSE,
+    SOUND_VIBRATION,
+    ECHO_PING,
+    ULTRASOUND_PING,
+    INFRASONIC_HUM,
+    CHEMICAL_FIZZ,
+    ELECTRIC_HUM,
+    WATER_FLOW,
+    HISTORY_CHIME,
     ATOM_CHIME,
     NATURE_BREEZE,
     VOLCANO_RUMBLE,
     STEP_CHIME,
     QUIZ_CORRECT,
-    QUIZ_WRONG
+    QUIZ_WRONG;
+
+    companion object {
+        fun fromId(id: String): EducationalCue =
+            entries.firstOrNull { it.name.equals(id.trim(), ignoreCase = true) } ?: STEP_CHIME
+    }
 }
 
 private val INTERACTIVE_PRIORITY_CUES = setOf(
@@ -169,13 +182,50 @@ class EducationalSoundEngine {
         EducationalCue.ENGINE_PULSE -> generateEnginePulse()
         EducationalCue.FREE_FALL_SWEEP -> generateSweep(540.0, 180.0, 0.34, 0.38)
         EducationalCue.IMPACT_SOFT -> generateTick(115.0, 0.14, 0.55)
-        EducationalCue.WAVE_PULSE -> generateSineTone(440.0, 0.22, 0.28)
+        EducationalCue.WAVE_PULSE -> generateSineTone(440.0, 0.22, 0.26)
+        EducationalCue.SOUND_VIBRATION -> generateVibratoTone(260.0, 12.0, 0.32, 0.26)
+        EducationalCue.ECHO_PING -> generateEchoPing(520.0, 0.58, 0.28)
+        EducationalCue.ULTRASOUND_PING -> generateSweep(1800.0, 2600.0, 0.16, 0.18)
+        EducationalCue.INFRASONIC_HUM -> generateSineTone(58.0, 0.42, 0.32)
+        EducationalCue.CHEMICAL_FIZZ -> generateSoftNoise(0.36, 0.15, lowPassAlpha = 0.28f)
+        EducationalCue.ELECTRIC_HUM -> generateChord(listOf(120.0, 240.0), 0.28, 0.16)
+        EducationalCue.WATER_FLOW -> generateSoftNoise(0.48, 0.13, lowPassAlpha = 0.10f)
+        EducationalCue.HISTORY_CHIME -> generateChord(listOf(392.0, 587.33), 0.40, 0.20)
         EducationalCue.ATOM_CHIME -> generateChord(listOf(523.25, 783.99), 0.32, 0.25)
         EducationalCue.NATURE_BREEZE -> generateSoftNoise(0.55, 0.12)
         EducationalCue.VOLCANO_RUMBLE -> generateSoftNoise(0.45, 0.20, lowPassAlpha = 0.04f)
         EducationalCue.STEP_CHIME -> generateSineTone(659.25, 0.16, 0.22)
         EducationalCue.QUIZ_CORRECT -> generateTwoNote(523.25, 659.25, 0.13, 0.32)
         EducationalCue.QUIZ_WRONG -> generateTwoNote(261.63, 220.0, 0.15, 0.24)
+    }
+
+    private fun generateVibratoTone(freqHz: Double, vibHz: Double, durationSec: Double, gain: Double): ShortArray {
+        val n = (SAMPLE_RATE * durationSec).toInt()
+        val out = ShortArray(n)
+        var phase = 0.0
+        for (i in 0 until n) {
+            val t = i.toDouble() / SAMPLE_RATE
+            val modFreq = freqHz + sin(2.0 * PI * vibHz * t) * 14.0
+            phase += 2.0 * PI * modFreq / SAMPLE_RATE
+            val env = sin(PI * (i.toDouble() / n)).coerceAtLeast(0.0)
+            out[i] = (sin(phase) * env * gain * Short.MAX_VALUE).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
+        }
+        return out
+    }
+
+    private fun generateEchoPing(freqHz: Double, durationSec: Double, gain: Double): ShortArray {
+        val n = (SAMPLE_RATE * durationSec).toInt()
+        val out = ShortArray(n)
+        for (i in 0 until n) {
+            val t = i.toDouble() / SAMPLE_RATE
+            val p1 = if (t < 0.16) sin(2.0 * PI * freqHz * t) * exp(-t * 16.0) * 0.9 else 0.0
+            val e1T = t - 0.21
+            val p2 = if (e1T in 0.0..0.16) sin(2.0 * PI * freqHz * e1T) * exp(-e1T * 18.0) * 0.48 else 0.0
+            val e2T = t - 0.40
+            val p3 = if (e2T in 0.0..0.16) sin(2.0 * PI * freqHz * e2T) * exp(-e2T * 20.0) * 0.22 else 0.0
+            out[i] = ((p1 + p2 + p3) * gain * Short.MAX_VALUE).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
+        }
+        return out
     }
 
     private fun generateHeartbeat(): ShortArray {

@@ -34,7 +34,7 @@ object TopicJsonCodec {
         }
 
         val visualObj = json.optJSONObject("visualSpec") ?: JSONObject()
-        val template = AnimationTemplate.fromWire(
+        val aiTemplate = AnimationTemplate.fromWire(
             visualObj.optString("animationTemplate", AnimationTemplate.DYNAMIC_FLOW_DIAGRAM.wireName)
         )
         val visualTitle = visualObj.optString("visualTitleHindi").ifBlank { titleHindi }
@@ -52,11 +52,21 @@ object TopicJsonCodec {
                         label = n.optString("label", if (language == AppLanguage.HINDI) "चरण ${i + 1}" else "Step ${i + 1}"),
                         subtitle = n.optString("subtitle", ""),
                         badge = n.optString("badge", "${i + 1}"),
-                        colorHex = n.optString("colorHex", "#3B82F6")
+                        colorHex = AnimationPlanValidator.sanitizeHex(n.optString("colorHex", "#3B82F6"))
                     )
                 )
             }
         }
+        val rawPlan = AnimationPlanValidator.parseFromJson(visualObj.optJSONObject("animationPlan"))
+        val validatedPlan = AnimationPlanValidator.validateAndNormalize(
+            rawPlan = rawPlan,
+            query = "$queryText $titleEnglish",
+            subject = parsedSubject,
+            aiSuggestedTemplate = aiTemplate,
+            visualNodes = nodes,
+            language = language
+        )
+        val template = validatedPlan.matchedTemplate
 
         val lessonsArray = json.optJSONArray("lessons") ?: JSONArray()
         val lessons = buildList {
@@ -158,7 +168,8 @@ object TopicJsonCodec {
                 visualTitleHindi = visualTitle,
                 visualRelationLabel = visualRelation,
                 cycleMode = cycleMode,
-                visualNodes = nodes
+                visualNodes = nodes,
+                animationPlan = validatedPlan
             ),
             lessons = lessons.ifEmpty {
                 error("AI returned empty lesson list for $queryText")
@@ -214,6 +225,9 @@ object TopicJsonCodec {
             )
         }
         visual.put("visualNodes", nodesArr)
+        course.visualSpec.animationPlan?.let { plan ->
+            visual.put("animationPlan", AnimationPlanValidator.toJson(plan))
+        }
         root.put("visualSpec", visual)
 
         val lessonsArr = JSONArray()

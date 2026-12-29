@@ -34,6 +34,54 @@ val BEGINNER_SUGGESTED_TOPICS: List<SuggestedTopic> = listOf(
         template = AnimationTemplate.SOUND_WAVE
     ),
     SuggestedTopic(
+        titleHindi = "Anime Sound Story",
+        titleEnglish = "12-Scene Pulse Journey",
+        queryPrompt = "Anime Sound Pulse Story 12 scenes vibrations, compression, rarefaction, v = f λ, and echo",
+        subject = Subject.PHYSICS,
+        tagHindi = "12 Scenes",
+        template = AnimationTemplate.SOUND_ANIME_STORY
+    ),
+    SuggestedTopic(
+        titleHindi = "Electric Circuit",
+        titleEnglish = "Ohm's Law & Current Flow",
+        queryPrompt = "Electric Circuit current flow, voltage, resistance, and Ohm's law I = V / R",
+        subject = Subject.PHYSICS,
+        tagHindi = "Electricity",
+        template = AnimationTemplate.ELECTRIC_CIRCUIT
+    ),
+    SuggestedTopic(
+        titleHindi = "Chemical Reactions",
+        titleEnglish = "Bond Breaking & Forming",
+        queryPrompt = "Chemical Reaction rearrangement of atoms 2H2 + O2 -> 2H2O balanced equation",
+        subject = Subject.CHEMISTRY,
+        tagHindi = "Reactions",
+        template = AnimationTemplate.CHEMICAL_REACTION
+    ),
+    SuggestedTopic(
+        titleHindi = "Light & Optics",
+        titleEnglish = "Reflection & Refraction",
+        queryPrompt = "Light reflection angle of incidence equals reflection and refraction bending across glass",
+        subject = Subject.PHYSICS,
+        tagHindi = "Optics",
+        template = AnimationTemplate.LIGHT_OPTICS
+    ),
+    SuggestedTopic(
+        titleHindi = "Plant & Animal Cell",
+        titleEnglish = "Organelles Compared",
+        queryPrompt = "Plant cell vs Animal cell structure, nucleus, mitochondria, cell wall, and chloroplast",
+        subject = Subject.BIOLOGY,
+        tagHindi = "Cytology",
+        template = AnimationTemplate.PLANT_ANIMAL_CELL
+    ),
+    SuggestedTopic(
+        titleHindi = "Water Cycle Map",
+        titleEnglish = "Evaporation to Rain",
+        queryPrompt = "Water Cycle evaporation, condensation, precipitation, and groundwater runoff",
+        subject = Subject.GEOGRAPHY,
+        tagHindi = "Geography",
+        template = AnimationTemplate.WATER_CYCLE_MAP
+    ),
+    SuggestedTopic(
         titleHindi = "Gravity & Free Fall",
         titleEnglish = "Falling Objects & Force",
         queryPrompt = "Gravity and Free Fall acceleration (g = 9.8 m/s², s = ½gt²)",
@@ -127,7 +175,7 @@ val BEGINNER_SUGGESTED_TOPICS: List<SuggestedTopic> = listOf(
         queryPrompt = "Indian Constitution making, Preamble, and Fundamental Rights",
         subject = Subject.CIVICS,
         tagHindi = "Democracy",
-        template = AnimationTemplate.HISTORICAL_TIMELINE
+        template = AnimationTemplate.CIVICS_DEMOCRACY
     ),
     SuggestedTopic(
         titleHindi = "English Tenses",
@@ -135,7 +183,7 @@ val BEGINNER_SUGGESTED_TOPICS: List<SuggestedTopic> = listOf(
         queryPrompt = "English Grammar Tenses structure and usage with examples explained in simple Hindi",
         subject = Subject.ENGLISH,
         tagHindi = "Grammar",
-        template = AnimationTemplate.DYNAMIC_FLOW_DIAGRAM
+        template = AnimationTemplate.GRAMMAR_BUILDER
     ),
     SuggestedTopic(
         titleHindi = "Sandhi & Samas",
@@ -143,6 +191,6 @@ val BEGINNER_SUGGESTED_TOPICS: List<SuggestedTopic> = listOf(
         queryPrompt = "हिंदी व्याकरण: संधि और समास के भेद और आसान उदाहरण",
         subject = Subject.HINDI,
         tagHindi = "Vyakaran",
-        template = AnimationTemplate.DYNAMIC_FLOW_DIAGRAM
+        template = AnimationTemplate.GRAMMAR_BUILDER
     )
 )

@@ -69,19 +69,27 @@ enum class AnimationTemplate(val wireName: String, val labelEnglish: String, val
     DISTANCE_MOTION("DISTANCE_MOTION", "Distance, Speed & Time", "दूरी, चाल और समय"),
     GRAVITY_FREE_FALL("GRAVITY_FREE_FALL", "Gravity & Free Fall", "गुरुत्वाकर्षण और मुक्त पतन"),
     PENDULUM_OSCILLATION("PENDULUM_OSCILLATION", "Simple Pendulum & Energy", "सरल लोलक व ऊर्जा"),
-    SOUND_WAVE("SOUND_WAVE", "Sound Wave (C & R)", "ध्वनि तरंग (संपीड़न/विरलन)"),
+    SOUND_WAVE("SOUND_WAVE", "Sound Waves Lab", "ध्वनि तरंग प्रयोगशाला"),
+    SOUND_ANIME_STORY("SOUND_ANIME_STORY", "Anime Sound Pulse Story", "एनीमे ध्वनि तरंग कथा"),
     NEWTON_ACTION_REACTION("NEWTON_ACTION_REACTION", "Force & Motion Animation", "गति व बल एनीमेशन"),
+    ELECTRIC_CIRCUIT("ELECTRIC_CIRCUIT", "Electric Circuit & Current", "विद्युत परिपथ और धारा"),
+    CHEMICAL_REACTION("CHEMICAL_REACTION", "Chemical Reaction Lab", "रासायनिक अभिक्रिया"),
+    LIGHT_OPTICS("LIGHT_OPTICS", "Light Rays & Reflection", "प्रकाश किरण और परावर्तन"),
     HUMAN_HEART("HUMAN_HEART", "Live Heart Model", "जीवित हृदय मॉडल"),
     PLANT_ANIMAL_TISSUES("PLANT_ANIMAL_TISSUES", "Plant & Animal Tissues", "पादप व जंतु ऊतक"),
+    PLANT_ANIMAL_CELL("PLANT_ANIMAL_CELL", "Plant & Animal Cell", "पादप व जंतु कोशिका"),
     VOLCANO_ERUPTION("VOLCANO_ERUPTION", "Volcano Eruption", "ज्वालामुखी विस्फोट"),
+    WATER_CYCLE_MAP("WATER_CYCLE_MAP", "Water Cycle & Geography", "जल चक्र और भूगोल"),
     HISTORICAL_TIMELINE("HISTORICAL_TIMELINE", "Historical Timeline", "ऐतिहासिक समयरेखा"),
+    CIVICS_DEMOCRACY("CIVICS_DEMOCRACY", "Democracy & Institutions", "लोकतंत्र और संस्थाएँ"),
     PYTHAGORAS_TRIANGLE("PYTHAGORAS_TRIANGLE", "Geometry Animation", "ज्यामितीय एनीमेशन"),
     SOLAR_SYSTEM("SOLAR_SYSTEM", "Solar System Orbit", "सौर मंडल कक्षा"),
     PHOTOSYNTHESIS("PHOTOSYNTHESIS", "Photosynthesis", "प्रकाश संश्लेषण"),
     ATOMIC_STRUCTURE("ATOMIC_STRUCTURE", "Atomic Structure", "परमाणु संरचना"),
     SUPPLY_DEMAND_GRAPH("SUPPLY_DEMAND_GRAPH", "Supply & Demand Graph", "माँग-आपूर्ति ग्राफ़"),
     DIGESTIVE_SYSTEM("DIGESTIVE_SYSTEM", "Digestive Tract Flow", "पाचन तंत्र मार्ग"),
-    DYNAMIC_FLOW_DIAGRAM("DYNAMIC_FLOW_DIAGRAM", "Interactive Diagram", "इंटरैक्टिव आरेख");
+    GRAMMAR_BUILDER("GRAMMAR_BUILDER", "Sentence & Grammar Lab", "वाक्य व व्याकरण लैब"),
+    DYNAMIC_FLOW_DIAGRAM("DYNAMIC_FLOW_DIAGRAM", "Interactive Concept Map", "इंटरैक्टिव अवधारणा आरेख");
 
     val badgeHindi: String get() = labelHindi
 
@@ -127,7 +135,8 @@ data class VisualSpec(
     val visualTitleHindi: String,
     val visualRelationLabel: String,
     val cycleMode: Boolean,
-    val visualNodes: List<VisualNode>
+    val visualNodes: List<VisualNode>,
+    val animationPlan: AnimationPlan? = null
 )
 
 data class KeywordMeaning(
@@ -268,6 +277,7 @@ sealed interface AppScreen {
     data object Curriculum : AppScreen
     data object PdfUpload : AppScreen
     data object AdminSyllabus : AppScreen
+    data object SoundWavesHub : AppScreen
     data class Loading(val topicQuery: String, val subject: Subject, val subtitle: String = "") : AppScreen
     data class Learning(val course: TopicCourse, val initialLessonIndex: Int = 0) : AppScreen
     data class Quiz(val course: TopicCourse) : AppScreen
