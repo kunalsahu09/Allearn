@@ -15,12 +15,14 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import com.example.data.AppLanguage
@@ -322,3 +324,218 @@ fun DrawScope.drawSubtleGrid(lineColor: Color, stepDp: Float = 44f) {
         y += stepDp
     }
 }
+
+/**
+ * Draws a polished 3D-inspired studio backdrop with a soft overhead spotlight
+ * and a receding perspective floor grid — optimized for smooth 60fps on 6GB RAM phones.
+ */
+fun DrawScope.draw3dStudioBackdrop(
+    topColor: Color = Color(0xFF0A1426),
+    horizonColor: Color = Color(0xFF10243E),
+    floorColor: Color = Color(0xFF071120),
+    spotlightColor: Color = Color(0xFF38BDF8),
+    horizonFraction: Float = 0.72f
+) {
+    val w = size.width
+    val h = size.height
+    val horizonY = h * horizonFraction
+
+    drawRect(
+        brush = Brush.verticalGradient(
+            colors = listOf(topColor, horizonColor),
+            startY = 0f,
+            endY = horizonY
+        ),
+        size = Size(w, horizonY)
+    )
+    drawRect(
+        brush = Brush.verticalGradient(
+            colors = listOf(lerp(horizonColor, floorColor, 0.45f), floorColor),
+            startY = horizonY,
+            endY = h
+        ),
+        topLeft = Offset(0f, horizonY),
+        size = Size(w, h - horizonY)
+    )
+    // Overhead soft volumetric spotlight
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(spotlightColor.copy(alpha = 0.22f), Color.Transparent),
+            center = Offset(w * 0.50f, horizonY * 0.46f),
+            radius = w * 0.62f
+        ),
+        radius = w * 0.62f,
+        center = Offset(w * 0.50f, horizonY * 0.46f)
+    )
+    // Horizon seam glow
+    drawLine(
+        color = spotlightColor.copy(alpha = 0.26f),
+        start = Offset(0f, horizonY),
+        end = Offset(w, horizonY),
+        strokeWidth = 2f
+    )
+    // Perspective receding floor grid lines
+    val gridColor = spotlightColor.copy(alpha = 0.12f)
+    val vanishX = w * 0.5f
+    val vanishY = horizonY - h * 0.08f
+    for (i in -5..5) {
+        val bottomX = w * 0.5f + i * w * 0.18f
+        drawLine(
+            color = gridColor,
+            start = Offset(vanishX + i * w * 0.055f, horizonY),
+            end = Offset(bottomX, h),
+            strokeWidth = 1.2f
+        )
+    }
+    var row = 0.20f
+    while (row < 0.98f) {
+        val y = horizonY + (h - horizonY) * (row * row)
+        drawLine(gridColor.copy(alpha = 0.10f * row), Offset(0f, y), Offset(w, y), strokeWidth = 1f)
+        row += 0.22f
+    }
+}
+
+/**
+ * Draws a soft elliptical contact shadow under a 3D-styled object.
+ */
+fun DrawScope.draw3dBoxShadow(
+    center: Offset,
+    width: Float,
+    height: Float,
+    alpha: Float = 0.42f
+) {
+    drawOval(
+        brush = Brush.radialGradient(
+            colors = listOf(Color.Black.copy(alpha = alpha), Color.Transparent),
+            center = center,
+            radius = (width * 0.52f).coerceAtLeast(1f)
+        ),
+        topLeft = Offset(center.x - width / 2f, center.y - height / 2f),
+        size = Size(width, height)
+    )
+}
+
+/**
+ * Draws a shaded 3D-like sphere with radial lighting, specular highlight, and optional glow halo.
+ */
+fun DrawScope.draw3dSphere(
+    center: Offset,
+    radius: Float,
+    baseColor: Color,
+    glowColor: Color? = null,
+    drawShadowOffsetY: Float = 0f
+) {
+    if (radius <= 0.5f) return
+    if (drawShadowOffsetY > 0f) {
+        draw3dBoxShadow(
+            center = Offset(center.x, center.y + drawShadowOffsetY),
+            width = radius * 2.1f,
+            height = radius * 0.65f,
+            alpha = 0.36f
+        )
+    }
+    if (glowColor != null) {
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(glowColor.copy(alpha = 0.42f), Color.Transparent),
+                center = center,
+                radius = radius * 1.9f
+            ),
+            radius = radius * 1.9f,
+            center = center
+        )
+    }
+    val highlight = lerp(baseColor, Color.White, 0.72f)
+    val shadow = lerp(baseColor, Color(0xFF020617), 0.62f)
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(highlight, baseColor, shadow),
+            center = Offset(center.x - radius * 0.34f, center.y - radius * 0.36f),
+            radius = radius * 1.38f
+        ),
+        radius = radius,
+        center = center
+    )
+    // Specular glint
+    drawCircle(
+        color = Color.White.copy(alpha = 0.65f),
+        radius = (radius * 0.24f).coerceAtLeast(1.2f),
+        center = Offset(center.x - radius * 0.34f, center.y - radius * 0.36f)
+    )
+}
+
+/**
+ * Draws a horizontal 3D-shaded cylinder barrel (glass/metal tube) with end caps and top specular streak.
+ */
+fun DrawScope.draw3dCylinder(
+    left: Float,
+    top: Float,
+    width: Float,
+    height: Float,
+    tintColor: Color,
+    rimColor: Color = Color(0xFF93C5FD),
+    isGlass: Boolean = true
+) {
+    if (width <= 2f || height <= 2f) return
+    val capW = (height * 0.22f).coerceIn(10f, 32f)
+    val topAlpha = if (isGlass) 0.20f else 0.85f
+    val midAlpha = if (isGlass) 0.08f else 0.95f
+    val botAlpha = if (isGlass) 0.28f else 0.72f
+
+    // Body shading
+    drawRoundRect(
+        brush = Brush.verticalGradient(
+            colors = listOf(
+                lerp(tintColor, Color.White, 0.48f).copy(alpha = topAlpha),
+                tintColor.copy(alpha = midAlpha),
+                lerp(tintColor, Color.Black, 0.55f).copy(alpha = botAlpha)
+            ),
+            startY = top,
+            endY = top + height
+        ),
+        topLeft = Offset(left, top),
+        size = Size(width, height),
+        cornerRadius = CornerRadius(capW * 0.5f, height * 0.16f)
+    )
+    // Back (left) opening ellipse
+    drawOval(
+        color = rimColor.copy(alpha = if (isGlass) 0.16f else 0.35f),
+        topLeft = Offset(left - capW * 0.35f, top),
+        size = Size(capW, height)
+    )
+    drawOval(
+        color = rimColor.copy(alpha = 0.52f),
+        topLeft = Offset(left - capW * 0.35f, top),
+        size = Size(capW, height),
+        style = Stroke(width = 2f)
+    )
+    // Front (right) opening ellipse
+    drawOval(
+        color = rimColor.copy(alpha = if (isGlass) 0.12f else 0.28f),
+        topLeft = Offset(left + width - capW * 0.65f, top),
+        size = Size(capW, height)
+    )
+    drawOval(
+        color = rimColor.copy(alpha = 0.60f),
+        topLeft = Offset(left + width - capW * 0.65f, top),
+        size = Size(capW, height),
+        style = Stroke(width = 2.2f)
+    )
+    // Specular streak along upper edge
+    drawLine(
+        color = Color.White.copy(alpha = if (isGlass) 0.42f else 0.30f),
+        start = Offset(left + capW * 0.5f, top + height * 0.16f),
+        end = Offset(left + width - capW * 0.5f, top + height * 0.16f),
+        strokeWidth = (height * 0.055f).coerceIn(2f, 6f),
+        cap = StrokeCap.Round
+    )
+    // Subtle rim outline
+    drawRoundRect(
+        color = rimColor.copy(alpha = 0.45f),
+        topLeft = Offset(left, top),
+        size = Size(width, height),
+        cornerRadius = CornerRadius(capW * 0.5f, height * 0.16f),
+        style = Stroke(width = 2f)
+    )
+}
+

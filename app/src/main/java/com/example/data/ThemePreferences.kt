@@ -50,8 +50,8 @@ class ThemePreferences(private val context: Context) {
     val audioPreferencesFlow: Flow<AudioPreferences> = context.settingsDataStore.data.map { prefs ->
         AudioPreferences(
             masterSoundEnabled = prefs[masterSoundKey] ?: true,
-            sfxVolume = (prefs[sfxVolumeKey] ?: 0.35f).coerceIn(0f, 1f),
-            narrationVolume = (prefs[narrationVolumeKey] ?: 0.90f).coerceIn(0f, 1f)
+            sfxVolume = (prefs[sfxVolumeKey] ?: 0.75f).coerceIn(0f, 1f),
+            narrationVolume = (prefs[narrationVolumeKey] ?: 0.95f).coerceIn(0f, 1f)
         )
     }
 

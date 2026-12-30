@@ -259,8 +259,8 @@ data class CustomSyllabusItem(
 
 data class AudioPreferences(
     val masterSoundEnabled: Boolean = true,
-    val sfxVolume: Float = 0.35f,
-    val narrationVolume: Float = 0.90f
+    val sfxVolume: Float = 0.75f,
+    val narrationVolume: Float = 0.95f
 )
 
 data class LearningProgressData(

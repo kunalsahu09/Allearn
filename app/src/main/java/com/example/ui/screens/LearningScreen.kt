@@ -91,6 +91,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.audio.EducationalCue
+import com.example.audio.SoundDiagnostics
 import com.example.data.AppLanguage
 import com.example.data.AudioPreferences
 import com.example.data.LessonStep
@@ -106,6 +107,10 @@ import com.example.voice.HindiVoiceController
 import com.example.voice.VoicePlaybackState
 import com.example.voice.VoiceUiState
 import com.example.voice.splitHindiSentences
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material3.FilterChip
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -115,14 +120,21 @@ fun LearningScreen(
     voiceState: VoiceUiState,
     voiceController: HindiVoiceController,
     audioPreferences: AudioPreferences = AudioPreferences(),
+    soundDiagnostics: SoundDiagnostics = SoundDiagnostics(),
     isBookmarked: Boolean = false,
     isCompleted: Boolean = false,
     needsRevision: Boolean = false,
     isDarkMode: Boolean,
     onToggleDarkMode: () -> Unit,
     onToggleMasterSound: () -> Unit = {},
+    onPreviewSfxVolume: (Float) -> Unit = {},
     onSfxVolumeChange: (Float) -> Unit = {},
     onNarrationVolumeChange: (Float) -> Unit = {},
+    onTestSound: () -> Unit = {},
+    onRefreshSoundDiagnostics: () -> Unit = {},
+    onSelectHindiVoice: (String) -> Unit = {},
+    onRefreshHindiVoices: () -> Unit = {},
+    onOpenInstallTtsData: () -> Unit = {},
     onToggleBookmark: () -> Unit = {},
     onToggleCompleted: () -> Unit = {},
     onToggleNeedsRevision: () -> Unit = {},
@@ -294,6 +306,9 @@ fun LearningScreen(
         }
 
         if (showAudioControls) {
+            LaunchedEffect(showAudioControls) {
+                onRefreshSoundDiagnostics()
+            }
             var sfxSlider by remember(audioPreferences.sfxVolume) {
                 mutableFloatStateOf(audioPreferences.sfxVolume)
             }
@@ -317,7 +332,7 @@ fun LearningScreen(
                             Icon(Icons.Rounded.Tune, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = if (isHi) "मास्टर साउंड (SFX + आवाज़)" else "Master Sound (SFX + Voice)",
+                                text = "Master Sound (SFX + Narration)",
                                 style = MaterialTheme.typography.titleSmall,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -330,14 +345,17 @@ fun LearningScreen(
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = if (isHi) "ध्वनि प्रभाव" else "SFX",
+                            text = "SFX",
                             style = MaterialTheme.typography.labelMedium,
                             modifier = Modifier.width(74.dp),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Slider(
                             value = sfxSlider,
-                            onValueChange = { sfxSlider = it },
+                            onValueChange = {
+                                sfxSlider = it
+                                onPreviewSfxVolume(it)
+                            },
                             onValueChangeFinished = { onSfxVolumeChange(sfxSlider) },
                             enabled = audioPreferences.masterSoundEnabled,
                             modifier = Modifier.weight(1f)
@@ -350,7 +368,7 @@ fun LearningScreen(
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = if (isHi) "वॉइस" else "Narration",
+                            text = "Narration",
                             style = MaterialTheme.typography.labelMedium,
                             modifier = Modifier.width(74.dp),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -368,6 +386,49 @@ fun LearningScreen(
                             modifier = Modifier.width(36.dp)
                         )
                     }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = {
+                                onRefreshSoundDiagnostics()
+                                onTestSound()
+                            },
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .height(48.dp)
+                                .testTag("test_sound_button")
+                        ) {
+                            Icon(Icons.Rounded.GraphicEq, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Test Sound Effect")
+                        }
+                        Text(
+                            text = "Media Vol: ${soundDiagnostics.mediaVolumePercent}%",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (soundDiagnostics.isMediaMuted) Color(0xFFDC2626) else MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                    val statusNote = when {
+                        soundDiagnostics.isMediaMuted -> "Phone Media Volume is 0%. Press Volume Up to hear SFX & Hindi narration."
+                        !soundDiagnostics.lastError.isNullOrBlank() -> "Audio status: ${soundDiagnostics.lastError}"
+                        soundDiagnostics.lastPlaybackOk == true -> "Last SFX sent to Media stream: ${soundDiagnostics.lastPlayedCue}"
+                        else -> "SFX play via Android Media stream so they match Hindi narration volume."
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = statusNote,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (soundDiagnostics.isMediaMuted || soundDiagnostics.lastPlaybackOk == false) {
+                            Color(0xFFB45309)
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        }
+                    )
                 }
             }
         }
@@ -483,7 +544,10 @@ fun LearningScreen(
                         onPause = { voiceController.pause() },
                         onResume = { voiceController.resume() },
                         onReplay = { voiceController.replay() },
-                        onCycleSpeed = { voiceController.cycleSpeechRate() }
+                        onCycleSpeed = { voiceController.cycleSpeechRate() },
+                        onSelectVoice = onSelectHindiVoice,
+                        onRefreshVoices = onRefreshHindiVoices,
+                        onInstallVoiceData = onOpenInstallTtsData
                     )
                 }
 
@@ -1085,7 +1149,10 @@ private fun VoiceTeacherBar(
     onPause: () -> Unit,
     onResume: () -> Unit,
     onReplay: () -> Unit,
-    onCycleSpeed: () -> Unit
+    onCycleSpeed: () -> Unit,
+    onSelectVoice: (String) -> Unit = {},
+    onRefreshVoices: () -> Unit = {},
+    onInstallVoiceData: () -> Unit = {}
 ) {
     Card(
         shape = RoundedCornerShape(20.dp),
@@ -1110,23 +1177,26 @@ private fun VoiceTeacherBar(
                 Spacer(modifier = Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (isHi) "AI वॉइस टीचर (हिंदी)" else "AI Voice Teacher",
+                        text = if (isHi) "Hindi Voice Teacher (Android TTS)" else "Voice Teacher (Android TTS)",
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                     Text(
                         text = when (voiceState.playbackState) {
-                            VoicePlaybackState.SPEAKING -> if (isHi) "समझा रहे हैं..." else "Explaining now..."
-                            VoicePlaybackState.PAUSED -> if (isHi) "रुका हुआ — जारी रखें" else "Paused — tap Resume"
-                            VoicePlaybackState.COMPLETED -> if (isHi) "व्याख्या पूर्ण हुई" else "Explanation complete"
+                            VoicePlaybackState.SPEAKING -> "Speaking with formula pacing..."
+                            VoicePlaybackState.PAUSED -> "Paused — tap Resume"
+                            VoicePlaybackState.COMPLETED -> "Explanation complete"
                             VoicePlaybackState.IDLE -> if (voiceState.isHindiAvailable) {
-                                if (isHi) "सुनने के लिए Play दबाएं" else "Tap Play to listen along"
+                                if (voiceState.activeVoiceName.isNotBlank()) voiceState.activeVoiceName
+                                else "Tap Play to listen along"
                             } else {
-                                if (isHi) "इस डिवाइस पर हिंदी वॉइस उपलब्ध नहीं है" else "Voice pack not available on this device"
+                                "Hindi voice pack missing — tap Get Voices below"
                             }
                         },
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
                 Surface(
@@ -1144,7 +1214,57 @@ private fun VoiceTeacherBar(
                 }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            if (voiceState.availableHindiVoices.isNotEmpty() || !voiceState.hasHighQualityVoice) {
+                Spacer(modifier = Modifier.height(8.dp))
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    itemsIndexed(voiceState.availableHindiVoices.take(4)) { _, option ->
+                        FilterChip(
+                            selected = voiceState.activeVoiceName == option.label,
+                            onClick = { onSelectVoice(option.id) },
+                            label = {
+                                Text(
+                                    text = option.label.removePrefix("Hindi "),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    maxLines = 1
+                                )
+                            }
+                        )
+                    }
+                    item {
+                        Surface(
+                            onClick = onInstallVoiceData,
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("get_hindi_voices_button")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(Icons.Rounded.Download, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = "Get Hindi Voices",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                    }
+                    item {
+                        IconButton(onClick = onRefreshVoices) {
+                            Icon(Icons.Rounded.Refresh, contentDescription = "Refresh voices", modifier = Modifier.size(18.dp))
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),

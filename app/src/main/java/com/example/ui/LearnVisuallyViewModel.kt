@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.ai.GeminiTeachingService
 import com.example.audio.EducationalCue
 import com.example.audio.EducationalSoundEngine
+import com.example.audio.SoundDiagnostics
 import com.example.data.AppLanguage
 import com.example.data.AppScreen
 import com.example.data.AudioPreferences
@@ -50,9 +51,10 @@ class LearnVisuallyViewModel(
     private val aiService = GeminiTeachingService()
     private val themePrefs = ThemePreferences(appContext)
     val voiceController = HindiVoiceController(appContext)
-    val soundEngine = EducationalSoundEngine()
+    val soundEngine = EducationalSoundEngine(appContext)
 
     val voiceState: StateFlow<VoiceUiState> = voiceController.state
+    val soundDiagnostics: StateFlow<SoundDiagnostics> = soundEngine.diagnostics
 
     val isDarkMode: StateFlow<Boolean> = themePrefs.darkModeFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
@@ -152,11 +154,39 @@ class LearnVisuallyViewModel(
     }
 
     fun setSfxVolume(volume: Float) {
-        viewModelScope.launch { themePrefs.setSfxVolume(volume) }
+        val clamped = volume.coerceIn(0f, 1f)
+        soundEngine.sfxVolume = clamped
+        viewModelScope.launch { themePrefs.setSfxVolume(clamped) }
+    }
+
+    fun previewSfxVolume(volume: Float) {
+        soundEngine.sfxVolume = volume.coerceIn(0f, 1f)
+    }
+
+    fun testSoundEffect() {
+        soundEngine.testSound()
+    }
+
+    fun refreshSoundDiagnostics() {
+        soundEngine.refreshDiagnostics()
+    }
+
+    fun selectHindiVoice(voiceId: String) {
+        voiceController.selectVoice(voiceId)
+    }
+
+    fun refreshHindiVoices() {
+        voiceController.refreshVoices()
+    }
+
+    fun openInstallTtsData() {
+        voiceController.openInstallTtsVoiceData()
     }
 
     fun setNarrationVolume(volume: Float) {
-        viewModelScope.launch { themePrefs.setNarrationVolume(volume) }
+        val clamped = volume.coerceIn(0f, 1f)
+        voiceController.setVolume(if (audioPreferences.value.masterSoundEnabled) clamped else 0f)
+        viewModelScope.launch { themePrefs.setNarrationVolume(clamped) }
     }
 
     fun toggleBookmark(progressKey: String) {

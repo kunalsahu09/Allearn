@@ -158,6 +158,7 @@ private fun AuthenticatedApp(
     val recentTopics by viewModel.recentTopics.collectAsStateWithLifecycle()
     val streamCharCount by viewModel.streamCharCount.collectAsStateWithLifecycle()
     val voiceState by viewModel.voiceState.collectAsStateWithLifecycle()
+    val soundDiagnostics by viewModel.soundDiagnostics.collectAsStateWithLifecycle()
     val syncError by viewModel.syncError.collectAsStateWithLifecycle()
 
     LearnVisuallyTheme(darkTheme = isDarkMode) {
@@ -292,14 +293,21 @@ private fun AuthenticatedApp(
                             voiceState = voiceState,
                             voiceController = viewModel.voiceController,
                             audioPreferences = audioPreferences,
+                            soundDiagnostics = soundDiagnostics,
                             isBookmarked = course.progressKey in learningProgress.bookmarkedTopicIds,
                             isCompleted = course.progressKey in learningProgress.completedTopicIds,
                             needsRevision = course.progressKey in learningProgress.needsRevisionTopicIds,
                             isDarkMode = isDarkMode,
                             onToggleDarkMode = viewModel::toggleDarkMode,
                             onToggleMasterSound = viewModel::toggleMasterSound,
+                            onPreviewSfxVolume = viewModel::previewSfxVolume,
                             onSfxVolumeChange = viewModel::setSfxVolume,
                             onNarrationVolumeChange = viewModel::setNarrationVolume,
+                            onTestSound = viewModel::testSoundEffect,
+                            onRefreshSoundDiagnostics = viewModel::refreshSoundDiagnostics,
+                            onSelectHindiVoice = viewModel::selectHindiVoice,
+                            onRefreshHindiVoices = viewModel::refreshHindiVoices,
+                            onOpenInstallTtsData = viewModel::openInstallTtsData,
                             onToggleBookmark = { viewModel.toggleBookmark(course.progressKey) },
                             onToggleCompleted = {
                                 viewModel.setTopicCompleted(

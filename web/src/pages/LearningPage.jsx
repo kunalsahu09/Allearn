@@ -237,20 +237,16 @@ export default function LearningPage({
           <div style={{ flex: 1 }}>
             <strong style={{ display: "block", fontSize: "0.95rem" }}>
               <Volume2 size={15} style={{ verticalAlign: "middle", marginRight: 5 }} />
-              {lang === "hi" ? "हिंदी वॉयस शिक्षक" : "Voice Teacher"}
+              {lang === "hi" ? "Hindi Voice Teacher (Browser TTS)" : "Voice Teacher (Browser TTS)"}
             </strong>
             <span style={{ fontSize: "0.8rem", opacity: 0.85 }}>
               {voiceState.status === "speaking"
-                ? lang === "hi"
-                  ? "बोल रहे हैं..."
-                  : "Speaking..."
+                ? "Speaking with formula pacing..."
                 : voiceState.status === "paused"
-                  ? lang === "hi"
-                    ? "रोका गया"
-                    : "Paused"
-                  : lang === "hi"
-                    ? "सरल आवाज़ में सुनें और वाक्य हाइलाइट देखें"
-                    : "Listen with live sentence highlighting"}
+                  ? "Paused — tap Resume"
+                  : voiceState.activeVoiceName
+                    ? `Voice: ${voiceState.activeVoiceName}`
+                    : "Tap Play to listen with sentence highlighting"}
             </span>
           </div>
           <button

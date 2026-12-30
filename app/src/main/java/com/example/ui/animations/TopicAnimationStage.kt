@@ -22,10 +22,10 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.CompareArrows
 import androidx.compose.material.icons.automirrored.rounded.NavigateBefore
 import androidx.compose.material.icons.automirrored.rounded.NavigateNext
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.CompareArrows
 import androidx.compose.material.icons.rounded.Functions
 import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.Info
@@ -33,6 +33,8 @@ import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.ZoomIn
+import androidx.compose.material.icons.rounded.ZoomOut
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
@@ -55,6 +57,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -91,7 +94,8 @@ private fun supportsCompareToggle(spec: VisualSpec): Boolean = when (spec.animat
     AnimationTemplate.SOUND_ANIME_STORY -> true
     AnimationTemplate.SOUND_WAVE -> {
         val key = spec.animationPlan?.soundTopicKey
-        key == "needs_medium" || key == "mechanical" || key == "amplitude" || key == "loudness" || key == "pitch"
+        key == "needs_medium" || key == "mechanical" || key == "amplitude" || key == "loudness" ||
+            key == "pitch" || key == "frequency" || key == "reverberation"
     }
     else -> false
 }
@@ -121,6 +125,8 @@ private fun compareLabel(spec: VisualSpec, compareAlternate: Boolean, language: 
             } else {
                 if (isHi) "निम्न तारत्व" else "Low Pitch"
             }
+            "frequency" -> if (compareAlternate) "7 Hz (Fast)" else "5 Hz"
+            "reverberation" -> if (compareAlternate) "Acoustic Foam" else "Hard Walls"
             else -> if (compareAlternate) {
                 if (isHi) "कम आयाम" else "Soft (Low A)"
             } else {
@@ -355,7 +361,9 @@ fun TopicAnimationStageCard(
     val isHi = language == AppLanguage.HINDI
     var showFormula by remember(spec.animationTemplate) { mutableStateOf(true) }
     var compareAlternate by remember(spec.animationTemplate, spec.animationPlan?.soundTopicKey) { mutableStateOf(false) }
+    var zoomedIn by remember(spec.animationTemplate, spec.animationPlan?.soundTopicKey, sceneIndex) { mutableStateOf(false) }
     var selectedExplainIdx by remember(spec.animationTemplate, sceneIndex) { mutableStateOf<Int?>(null) }
+    val zoomScale = if (zoomedIn) 1.25f else 1f
 
     val timeline = rememberAnimationTimeline(
         isPlaying = isPlaying,
@@ -501,7 +509,12 @@ fun TopicAnimationStageCard(
                     sceneIndex = safeSceneIdx,
                     showFormula = showFormula,
                     compareAlternate = compareAlternate,
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            scaleX = zoomScale
+                            scaleY = zoomScale
+                        }
                 )
             }
 
@@ -651,56 +664,77 @@ fun TopicAnimationStageCard(
                 }
             }
 
-            // Formula & Compare interactive toggle chips
-            Row(
+            // Formula, Zoom & Compare interactive toggle chips
+            LazyRow(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 12.dp, vertical = 2.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                FilterChip(
-                    selected = showFormula,
-                    onClick = { showFormula = !showFormula },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Rounded.Functions,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    },
-                    label = {
-                        Text(
-                            text = if (showFormula) {
-                                if (isHi) "सूत्र: दिखाएँ" else "Formulas: On"
-                            } else {
-                                if (isHi) "सूत्र: छिपाएँ" else "Formulas: Off"
-                            },
-                            style = MaterialTheme.typography.labelSmall
-                        )
-                    },
-                    modifier = Modifier.testTag("toggle_formula_chip")
-                )
-
-                if (supportsCompareToggle(spec)) {
+                item {
                     FilterChip(
-                        selected = compareAlternate,
-                        onClick = { compareAlternate = !compareAlternate },
+                        selected = showFormula,
+                        onClick = { showFormula = !showFormula },
                         leadingIcon = {
                             Icon(
-                                imageVector = Icons.Rounded.CompareArrows,
+                                imageVector = Icons.Rounded.Functions,
                                 contentDescription = null,
                                 modifier = Modifier.size(16.dp)
                             )
                         },
                         label = {
                             Text(
-                                text = compareLabel(spec, compareAlternate, language),
+                                text = if (showFormula) "Formulas: On" else "Formulas: Off",
                                 style = MaterialTheme.typography.labelSmall
                             )
                         },
-                        modifier = Modifier.testTag("toggle_compare_chip")
+                        modifier = Modifier.testTag("toggle_formula_chip")
                     )
+                }
+
+                item {
+                    FilterChip(
+                        selected = zoomedIn,
+                        onClick = { zoomedIn = !zoomedIn },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = if (zoomedIn) Icons.Rounded.ZoomOut else Icons.Rounded.ZoomIn,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        },
+                        label = {
+                            Text(
+                                text = if (zoomedIn) "1.25× Close-up" else "1.0× View",
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                        },
+                        modifier = Modifier.testTag("toggle_zoom_chip")
+                    )
+                }
+
+                if (supportsCompareToggle(spec)) {
+                    item {
+                        FilterChip(
+                            selected = compareAlternate,
+                            onClick = { compareAlternate = !compareAlternate },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.CompareArrows,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            },
+                            label = {
+                                Text(
+                                    text = compareLabel(spec, compareAlternate, language),
+                                    style = MaterialTheme.typography.labelSmall
+                                )
+                            },
+                            modifier = Modifier.testTag("toggle_compare_chip")
+                        )
+                    }
                 }
             }
 
@@ -778,7 +812,7 @@ fun TopicAnimationStageCard(
                             )
                             Text(
                                 text = if (isHi && !plannedObj?.descriptionHindi.isNullOrBlank()) {
-                                    plannedObj?.descriptionHindi.orEmpty()
+                                    plannedObj.descriptionHindi
                                 } else {
                                     activeExplain.subtitle
                                 },

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Maximize2, Pause, Play, RotateCcw, X } from "lucide-react";
+import { Maximize2, Pause, Play, RotateCcw, Volume2, VolumeX, X, ZoomIn, ZoomOut } from "lucide-react";
 import { ANIMATION_TEMPLATES } from "../data/curriculumData";
+import { webSoundEngine } from "../services/soundService";
 
 function drawArrow(ctx, x1, y1, x2, y2, color, width = 4, label = "", labelOffsetY = -14) {
   const angle = Math.atan2(y2 - y1, x2 - x1);
@@ -725,10 +726,17 @@ function renderSoundWave(ctx, w, h, t, lang, showFormula, compareAlt) {
   const phase = t * 3.1;
   const amp = compareAlt ? 7 : 15;
 
+  // Soft volumetric glow behind the 3D-styled sound tube
+  const tubeGlow = ctx.createRadialGradient(w * 0.52, tubeTop + tubeH / 2, 18, w * 0.52, tubeTop + tubeH / 2, span * 0.62);
+  tubeGlow.addColorStop(0, "rgba(56, 189, 248, 0.22)");
+  tubeGlow.addColorStop(1, "rgba(56, 189, 248, 0)");
+  ctx.fillStyle = tubeGlow;
+  ctx.fillRect(0, tubeTop - 28, w, tubeH + 56);
+
   // Source tuning speaker
   const vib = Math.sin(phase) * (compareAlt ? 2 : 5);
   drawRoundedBox(ctx, w * 0.05 + vib, tubeTop + 16, 26, tubeH - 32, 8, "#0284c7", "#38bdf8");
-  drawRoundedBox(ctx, x0, tubeTop, span, tubeH, 14, "rgba(15,23,42,0.7)", "#334155");
+  drawRoundedBox(ctx, x0, tubeTop, span, tubeH, 14, "rgba(15,23,42,0.78)", "#38bdf8");
 
   // Particles with exact longitudinal displacement: Δx = +A sin(kx - ωt)
   // Compression (C) is where -d(Δx)/dx = -cos(kx - ωt) is MAXIMUM (where sin crosses 0 going down, i.e., cos = -1)
@@ -1236,6 +1244,9 @@ export default function AnimationStage({
   const [fullscreen, setFullscreen] = useState(false);
   const [showFormula, setShowFormula] = useState(true);
   const [compareAlt, setCompareAlt] = useState(false);
+  const [zoomed, setZoomed] = useState(false);
+  const [sfxEnabled, setSfxEnabled] = useState(true);
+  const [sfxStatus, setSfxStatus] = useState("");
 
   const supportsCompare = [
     "SOUND_WAVE",
@@ -1243,6 +1254,10 @@ export default function AnimationStage({
     "ELECTRIC_CIRCUIT",
     "LIGHT_OPTICS",
   ].includes(template);
+
+  useEffect(() => {
+    webSoundEngine.setEnabled(sfxEnabled);
+  }, [sfxEnabled]);
 
   useEffect(() => {
     setFocusIndex(initialFocusIndex || 0);
@@ -1291,6 +1306,40 @@ export default function AnimationStage({
         <button
           type="button"
           className="stage-btn"
+          onClick={() => setZoomed((z) => !z)}
+          data-testid="animation-zoom-btn"
+        >
+          {zoomed ? <ZoomOut size={15} /> : <ZoomIn size={15} />}
+          {zoomed ? "1.25×" : "1.0×"}
+        </button>
+        <button
+          type="button"
+          className="stage-btn"
+          onClick={() => {
+            const next = !sfxEnabled;
+            setSfxEnabled(next);
+            webSoundEngine.setEnabled(next);
+            setSfxStatus(next ? "SFX On" : "SFX Muted");
+          }}
+          data-testid="animation-sfx-toggle"
+        >
+          {sfxEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
+          {sfxEnabled ? "SFX" : "Muted"}
+        </button>
+        <button
+          type="button"
+          className="stage-btn"
+          onClick={() => {
+            const res = webSoundEngine.testSound();
+            setSfxStatus(res.message);
+          }}
+          data-testid="animation-test-sfx-btn"
+        >
+          Test SFX
+        </button>
+        <button
+          type="button"
+          className="stage-btn"
           onClick={() => {
             setFocusIndex(0);
             setPlaying(true);
@@ -1328,20 +1377,33 @@ export default function AnimationStage({
             : "Note: Showing an interactive concept diagram while a bespoke simulation is planned."}
         </div>
       )}
-      <div className="stage-wrapper">
-        <AnimationCanvas
-          template={template}
-          nodes={nodes}
-          lang={lang}
-          focusIndex={focusIndex}
-          playing={playing}
-          speed={speed}
-          fullscreen={false}
-          showFormula={showFormula}
-          compareAlt={compareAlt}
-        />
+      <div className="stage-wrapper" style={{ overflow: "hidden" }}>
+        <div
+          style={{
+            transform: zoomed ? "scale(1.25)" : "scale(1)",
+            transformOrigin: "center center",
+            transition: "transform 220ms ease",
+          }}
+        >
+          <AnimationCanvas
+            template={template}
+            nodes={nodes}
+            lang={lang}
+            focusIndex={focusIndex}
+            playing={playing}
+            speed={speed}
+            fullscreen={false}
+            showFormula={showFormula}
+            compareAlt={compareAlt}
+          />
+        </div>
         {stageControls(false)}
       </div>
+      {sfxStatus && (
+        <div style={{ fontSize: "0.78rem", color: "var(--text-muted)", marginTop: 6 }}>
+          {sfxStatus}
+        </div>
+      )}
 
       {visualRelationLabel && (
         <div style={{ fontSize: "0.82rem", color: "var(--text-muted)", marginTop: 8 }}>

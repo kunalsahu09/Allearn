@@ -374,34 +374,86 @@ object SoundWavesChapterData {
             lessons = listOf(
                 LessonStep(
                     stepNumber = 1,
-                    titleHindi = "What is ${entry.titleEnglish}?",
-                    explanationHindi = entry.explanationHindi,
-                    importantPoints = entry.keyPointsEnglish,
+                    titleHindi = "1. Concept Introduction: ${entry.titleEnglish}",
+                    explanationHindi = "आइए आज '${entry.titleEnglish}' को बिल्कुल आसान तरीके से समझते हैं। ${entry.shortDefinitionEnglish} ऊपर चल रहे एनीमेशन को ध्यान से देखिए।",
+                    importantPoints = listOf("Topic ${entry.number} of 25", entry.titleEnglish),
                     realLifeExampleHindi = entry.realLifeExampleHindi,
                     formulaOrEquation = entry.formula,
-                    keywords = listOf(
-                        KeywordMeaning(entry.titleEnglish, entry.shortDefinitionEnglish)
-                    ),
+                    keywords = listOf(KeywordMeaning(entry.titleEnglish, entry.shortDefinitionEnglish)),
                     visualFocusIndex = 0,
-                    learningObjective = "Understand ${entry.titleEnglish} with a live synchronized visual.",
-                    textbookDefinition = entry.shortDefinitionEnglish,
-                    commonMistake = entry.commonMistakeHindi,
-                    rememberTip = entry.examTipHindi,
-                    conceptCheckQuestion = "${entry.titleEnglish} को अपने शब्दों में एक उदाहरण सहित बताइए।",
-                    whatWhyHowTag = "Topic ${entry.number} of 25 • Sound Waves"
+                    learningObjective = "Understand ${entry.titleEnglish} through a step-by-step 3D-inspired visual.",
+                    whatWhyHowTag = "Step 1/7 • Intro"
                 ),
                 LessonStep(
                     stepNumber = 2,
-                    titleHindi = "Exam Tip & Common Mistake",
-                    explanationHindi = "${entry.realLifeExampleHindi}\n\nसावधानी: ${entry.commonMistakeHindi}",
-                    importantPoints = listOf("Definition", "Real-life link", entry.formula ?: "Key observation"),
+                    titleHindi = "2. Real-World Example",
+                    explanationHindi = "दैनिक जीवन में उदाहरण: ${entry.realLifeExampleHindi}",
+                    importantPoints = listOf("Connect theory to daily life", entry.titleEnglish),
                     realLifeExampleHindi = entry.realLifeExampleHindi,
                     formulaOrEquation = entry.formula,
                     keywords = emptyList(),
+                    visualFocusIndex = 0,
+                    whatWhyHowTag = "Step 2/7 • Example"
+                ),
+                LessonStep(
+                    stepNumber = 3,
+                    titleHindi = "3. Visual Process (Watch the Animation)",
+                    explanationHindi = "ऊपर दिए गए एनीमेशन में '1.25× Close-up' बटन दबाकर मुख्य भागों की गति को करीब से देखें। जहाँ भी बदलाव हो रहा है, वहाँ ऊर्जा आगे बढ़ रही है और तीर उसकी दिशा दिखा रहे हैं।",
+                    importantPoints = entry.keyPointsEnglish,
+                    realLifeExampleHindi = "",
+                    formulaOrEquation = entry.formula,
+                    keywords = emptyList(),
                     visualFocusIndex = 1.coerceAtMost((nodes.size - 1).coerceAtLeast(0)),
+                    whatWhyHowTag = "Step 3/7 • Visual"
+                ),
+                LessonStep(
+                    stepNumber = 4,
+                    titleHindi = "4. Highlight Important Parts",
+                    explanationHindi = "इस विषय के मुख्य भाग हैं: ${entry.keyPointsEnglish.joinToString(", ")}। नीचे दिए गए रंगीन चिप्स को दबाकर हर हिस्से की भूमिका पढ़ें।",
+                    importantPoints = entry.keyPointsEnglish,
+                    realLifeExampleHindi = "",
+                    formulaOrEquation = entry.formula,
+                    keywords = emptyList(),
+                    visualFocusIndex = 2.coerceAtMost((nodes.size - 1).coerceAtLeast(0)),
+                    whatWhyHowTag = "Step 4/7 • Key Parts"
+                ),
+                LessonStep(
+                    stepNumber = 5,
+                    titleHindi = "5. Simple Hindi Explanation",
+                    explanationHindi = entry.explanationHindi,
+                    importantPoints = entry.keyPointsEnglish,
+                    realLifeExampleHindi = "",
+                    formulaOrEquation = entry.formula,
+                    keywords = emptyList(),
+                    visualFocusIndex = 0,
+                    rememberTip = entry.examTipHindi,
+                    whatWhyHowTag = "Step 5/7 • Easy Hindi"
+                ),
+                LessonStep(
+                    stepNumber = 6,
+                    titleHindi = "6. English Scientific Definition",
+                    explanationHindi = "परीक्षा के लिए सही अंग्रेज़ी परिभाषा: \"${entry.shortDefinitionEnglish}\"${if (entry.formula != null) " मुख्य सूत्र: ${entry.formula}।" else ""}",
+                    importantPoints = listOfNotNull(entry.shortDefinitionEnglish, entry.formula),
+                    realLifeExampleHindi = "",
+                    formulaOrEquation = entry.formula,
+                    keywords = emptyList(),
+                    textbookDefinition = entry.shortDefinitionEnglish,
+                    visualFocusIndex = 0,
+                    whatWhyHowTag = "Step 6/7 • Definition"
+                ),
+                LessonStep(
+                    stepNumber = 7,
+                    titleHindi = "7. Quick Recap & Common Mistake",
+                    explanationHindi = "याद रखने योग्य बात: ${entry.examTipHindi}\n\nइस गलती से बचें: ${entry.commonMistakeHindi}",
+                    importantPoints = listOfNotNull("Watch out for common mistakes", entry.formula),
+                    realLifeExampleHindi = entry.realLifeExampleHindi,
+                    formulaOrEquation = entry.formula,
+                    keywords = emptyList(),
                     commonMistake = entry.commonMistakeHindi,
                     rememberTip = entry.examTipHindi,
-                    whatWhyHowTag = "Remember & Apply"
+                    conceptCheckQuestion = "${entry.titleEnglish} को अपने शब्दों में एक उदाहरण सहित बताइए।",
+                    visualFocusIndex = (nodes.size - 1).coerceAtLeast(0),
+                    whatWhyHowTag = "Step 7/7 • Recap"
                 )
             ),
             quiz = buildMiniQuizForTopic(entry),
