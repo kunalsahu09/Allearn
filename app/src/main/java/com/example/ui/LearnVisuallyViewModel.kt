@@ -145,6 +145,10 @@ class LearnVisuallyViewModel(
         soundEngine.play(cue)
     }
 
+    fun playSoundCueWithGain(cue: EducationalCue, gain: Float) {
+        soundEngine.play(cue, gainMultiplier = gain)
+    }
+
     fun toggleMasterSound() {
         val next = !audioPreferences.value.masterSoundEnabled
         viewModelScope.launch {
@@ -530,6 +534,13 @@ class LearnVisuallyViewModel(
         voiceController.stop()
         val course = com.example.data.SoundWavesChapterData.buildSoundTopicCourse(topicKey, appLanguage.value)
         soundEngine.play(EducationalCue.STEP_CHIME)
+        _screen.value = AppScreen.Learning(course = course, initialLessonIndex = 0)
+    }
+
+    fun openBellJarClassroom() {
+        voiceController.stop()
+        val course = com.example.data.SoundWavesChapterData.buildBellJarClassroomCourse(appLanguage.value)
+        soundEngine.play(EducationalCue.ELECTRIC_BELL, gainMultiplier = 0.75f)
         _screen.value = AppScreen.Learning(course = course, initialLessonIndex = 0)
     }
 

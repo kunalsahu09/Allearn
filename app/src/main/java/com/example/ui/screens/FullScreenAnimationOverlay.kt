@@ -89,7 +89,10 @@ fun FullScreenAnimationOverlay(
     onNextScene: () -> Unit,
     onCycleSpeed: () -> Unit,
     onClose: () -> Unit,
-    onSoundCue: (EducationalCue) -> Unit = {}
+    onSoundCue: (EducationalCue) -> Unit = {},
+    onSoundCueWithGain: (EducationalCue, Float) -> Unit = { cue, _ -> onSoundCue(cue) },
+    showLabels: Boolean = true,
+    lowPerfMode: Boolean = false
 ) {
     BackHandler(onBack = onClose)
     val isHi = language == AppLanguage.HINDI
@@ -181,6 +184,11 @@ fun FullScreenAnimationOverlay(
                     language = language,
                     timeline = timeline,
                     sceneIndex = safeSceneIdx,
+                    showLabels = showLabels,
+                    lowPerfMode = lowPerfMode,
+                    isSlowMotion = speedMultiplier <= 0.5f,
+                    isPlaying = isPlaying,
+                    onSoundCueWithGain = onSoundCueWithGain,
                     modifier = Modifier.fillMaxSize()
                 )
             }

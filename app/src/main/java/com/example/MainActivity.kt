@@ -270,6 +270,7 @@ private fun AuthenticatedApp(
                             language = appLanguage,
                             onBack = viewModel::goHome,
                             onOpenTopic = viewModel::openSoundTopic,
+                            onOpenBellJarClassroom = viewModel::openBellJarClassroom,
                             onOpenAnimeStory = viewModel::openAnimeSoundStory,
                             onStartChapterTest = viewModel::openSoundChapterTest
                         )
@@ -318,6 +319,7 @@ private fun AuthenticatedApp(
                             onToggleNeedsRevision = { viewModel.toggleNeedsRevision(course.progressKey) },
                             onReExplain = { viewModel.reExplainTopic(course) },
                             onSoundCue = viewModel::playSoundCue,
+                            onSoundCueWithGain = viewModel::playSoundCueWithGain,
                             onBackHome = viewModel::goHome,
                             onStartQuiz = { viewModel.openQuiz(course) }
                         )

@@ -7,6 +7,7 @@ import PdfUploadPage from "./pages/PdfUploadPage";
 import AdminSyllabusPage from "./pages/AdminSyllabusPage";
 import LearningPage from "./pages/LearningPage";
 import QuizPage from "./pages/QuizPage";
+import BellJar3DClassroom from "./components/BellJar3DClassroom";
 import { ACADEMIC_SESSIONS } from "./data/curriculumData";
 import { generateTopicCourse } from "./services/aiService";
 
@@ -238,6 +239,7 @@ function AppShell() {
             />
           }
         />
+        <Route path="/classroom" element={<BellJar3DClassroom />} />
         <Route
           path="/quiz"
           element={<QuizPage lang={lang} course={activeCourse} onRevise={() => navigate("/learn")} />}

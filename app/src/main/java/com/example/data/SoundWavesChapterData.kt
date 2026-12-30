@@ -374,78 +374,85 @@ object SoundWavesChapterData {
             lessons = listOf(
                 LessonStep(
                     stepNumber = 1,
-                    titleHindi = "1. Concept Introduction: ${entry.titleEnglish}",
-                    explanationHindi = "आइए आज '${entry.titleEnglish}' को बिल्कुल आसान तरीके से समझते हैं। ${entry.shortDefinitionEnglish} ऊपर चल रहे एनीमेशन को ध्यान से देखिए।",
-                    importantPoints = listOf("Topic ${entry.number} of 25", entry.titleEnglish),
+                    titleHindi = "1. What Is Happening? — ${entry.titleEnglish}",
+                    explanationHindi = "चलिए, एक आसान उदाहरण से '${entry.titleEnglish}' को समझते हैं। ${entry.shortDefinitionEnglish} यह प्रक्रिया हमारे आस-पास की दुनिया में ऊर्जा के आगे बढ़ने का तरीका है। ऊपर चल रहे एनीमेशन को शांत मन से देखिए।",
+                    importantPoints = listOf("Topic ${entry.number} of 25", entry.titleEnglish, "English Terms + Hindi Explanation"),
                     realLifeExampleHindi = entry.realLifeExampleHindi,
                     formulaOrEquation = entry.formula,
                     keywords = listOf(KeywordMeaning(entry.titleEnglish, entry.shortDefinitionEnglish)),
                     visualFocusIndex = 0,
-                    learningObjective = "Understand ${entry.titleEnglish} through a step-by-step 3D-inspired visual.",
-                    whatWhyHowTag = "Step 1/7 • Intro"
+                    learningObjective = "OBSERVE: Watch the main source object and see where the vibration or wave begins.",
+                    whatWhyHowTag = "1/7 • What Is Happening"
                 ),
                 LessonStep(
                     stepNumber = 2,
-                    titleHindi = "2. Real-World Example",
-                    explanationHindi = "दैनिक जीवन में उदाहरण: ${entry.realLifeExampleHindi}",
+                    titleHindi = "2. Real-World Connection",
+                    explanationHindi = "अब इसे अपनी रोज़मर्रा की ज़िंदगी से जोड़कर देखिए। ${entry.realLifeExampleHindi} जब हम असली जीवन के उदाहरण से जुड़ते हैं, तो भौतिकी रटनी नहीं पड़ती बल्कि अपने-आप समझ में आती है।",
                     importantPoints = listOf("Connect theory to daily life", entry.titleEnglish),
                     realLifeExampleHindi = entry.realLifeExampleHindi,
                     formulaOrEquation = entry.formula,
                     keywords = emptyList(),
                     visualFocusIndex = 0,
-                    whatWhyHowTag = "Step 2/7 • Example"
+                    learningObjective = "OBSERVE: Compare the animated motion with the real-life example described below.",
+                    whatWhyHowTag = "2/7 • Real-Life Example"
                 ),
                 LessonStep(
                     stepNumber = 3,
-                    titleHindi = "3. Visual Process (Watch the Animation)",
-                    explanationHindi = "ऊपर दिए गए एनीमेशन में '1.25× Close-up' बटन दबाकर मुख्य भागों की गति को करीब से देखें। जहाँ भी बदलाव हो रहा है, वहाँ ऊर्जा आगे बढ़ रही है और तीर उसकी दिशा दिखा रहे हैं।",
+                    titleHindi = "3. How Does It Happen? (Slow Motion)",
+                    explanationHindi = "अब ऊपर दिए गए एनीमेशन में स्पीड बटन से '0.35× Slow' या '1.25× Close-up' चुनिए। ध्यान से देखिए कि ऊर्जा एक हिस्से से दूसरे हिस्से तक कदम-दर-कदम कैसे आगे बढ़ती है। तीर हमेशा दिशा और पैटर्न दिखा रहे हैं।",
                     importantPoints = entry.keyPointsEnglish,
-                    realLifeExampleHindi = "",
+                    realLifeExampleHindi = entry.realLifeExampleHindi,
                     formulaOrEquation = entry.formula,
                     keywords = emptyList(),
                     visualFocusIndex = 1.coerceAtMost((nodes.size - 1).coerceAtLeast(0)),
-                    whatWhyHowTag = "Step 3/7 • Visual"
+                    learningObjective = "OBSERVE: Switch to Slow Motion and follow one arrow or particle carefully.",
+                    whatWhyHowTag = "3/7 • How It Works"
                 ),
                 LessonStep(
                     stepNumber = 4,
-                    titleHindi = "4. Highlight Important Parts",
-                    explanationHindi = "इस विषय के मुख्य भाग हैं: ${entry.keyPointsEnglish.joinToString(", ")}। नीचे दिए गए रंगीन चिप्स को दबाकर हर हिस्से की भूमिका पढ़ें।",
+                    titleHindi = "4. Key Parts to Notice",
+                    explanationHindi = "इस विषय के सबसे ज़रूरी भाग हैं: ${entry.keyPointsEnglish.joinToString(", ")}। नीचे दिए गए रंगीन चिप्स को दबाइए और हर हिस्से का काम अलग से समझिए।",
                     importantPoints = entry.keyPointsEnglish,
-                    realLifeExampleHindi = "",
+                    realLifeExampleHindi = entry.realLifeExampleHindi,
                     formulaOrEquation = entry.formula,
-                    keywords = emptyList(),
+                    keywords = entry.keyPointsEnglish.mapIndexed { idx, pt ->
+                        KeywordMeaning(pt, "Key part ${idx + 1} of ${entry.titleEnglish}")
+                    },
                     visualFocusIndex = 2.coerceAtMost((nodes.size - 1).coerceAtLeast(0)),
-                    whatWhyHowTag = "Step 4/7 • Key Parts"
+                    learningObjective = "OBSERVE: Tap each colored chip below to inspect that exact part.",
+                    whatWhyHowTag = "4/7 • Important Parts"
                 ),
                 LessonStep(
                     stepNumber = 5,
-                    titleHindi = "5. Simple Hindi Explanation",
+                    titleHindi = "5. Why Does It Happen? (Simple Hindi)",
                     explanationHindi = entry.explanationHindi,
                     importantPoints = entry.keyPointsEnglish,
-                    realLifeExampleHindi = "",
+                    realLifeExampleHindi = entry.realLifeExampleHindi,
                     formulaOrEquation = entry.formula,
                     keywords = emptyList(),
                     visualFocusIndex = 0,
                     rememberTip = entry.examTipHindi,
-                    whatWhyHowTag = "Step 5/7 • Easy Hindi"
+                    learningObjective = "OBSERVE: Pause the animation at the peak point and notice the scientific cause.",
+                    whatWhyHowTag = "5/7 • Why (Reason)"
                 ),
                 LessonStep(
                     stepNumber = 6,
-                    titleHindi = "6. English Scientific Definition",
-                    explanationHindi = "परीक्षा के लिए सही अंग्रेज़ी परिभाषा: \"${entry.shortDefinitionEnglish}\"${if (entry.formula != null) " मुख्य सूत्र: ${entry.formula}।" else ""}",
+                    titleHindi = "6. Scientific Reason & Formula",
+                    explanationHindi = "परीक्षा में लिखने के लिए सटीक वैज्ञानिक परिभाषा: \"${entry.shortDefinitionEnglish}\"${if (entry.formula != null) " मुख्य सूत्र है: ${entry.formula}।" else ""} हर प्रतीक का SI मात्रक ज़रूर याद रखें।",
                     importantPoints = listOfNotNull(entry.shortDefinitionEnglish, entry.formula),
-                    realLifeExampleHindi = "",
+                    realLifeExampleHindi = entry.realLifeExampleHindi,
                     formulaOrEquation = entry.formula,
                     keywords = emptyList(),
                     textbookDefinition = entry.shortDefinitionEnglish,
                     visualFocusIndex = 0,
-                    whatWhyHowTag = "Step 6/7 • Definition"
+                    learningObjective = "OBSERVE: Link the formula on screen to what is changing in the animation.",
+                    whatWhyHowTag = "6/7 • Scientific Rule"
                 ),
                 LessonStep(
                     stepNumber = 7,
                     titleHindi = "7. Quick Recap & Common Mistake",
-                    explanationHindi = "याद रखने योग्य बात: ${entry.examTipHindi}\n\nइस गलती से बचें: ${entry.commonMistakeHindi}",
-                    importantPoints = listOfNotNull("Watch out for common mistakes", entry.formula),
+                    explanationHindi = "आज की सबसे ज़रूरी बात याद रखें: ${entry.examTipHindi} और इस सामान्य गलती से हमेशा बचें: ${entry.commonMistakeHindi}",
+                    importantPoints = listOfNotNull("Avoid common misconception", entry.examTipHindi, entry.formula),
                     realLifeExampleHindi = entry.realLifeExampleHindi,
                     formulaOrEquation = entry.formula,
                     keywords = emptyList(),
@@ -453,7 +460,8 @@ object SoundWavesChapterData {
                     rememberTip = entry.examTipHindi,
                     conceptCheckQuestion = "${entry.titleEnglish} को अपने शब्दों में एक उदाहरण सहित बताइए।",
                     visualFocusIndex = (nodes.size - 1).coerceAtLeast(0),
-                    whatWhyHowTag = "Step 7/7 • Recap"
+                    learningObjective = "OBSERVE: Replay the scene once silently and explain what you see in your own words.",
+                    whatWhyHowTag = "7/7 • Recap & Check"
                 )
             ),
             quiz = buildMiniQuizForTopic(entry),
@@ -465,6 +473,192 @@ object SoundWavesChapterData {
                 textbookTitle = "Sound Waves 2.0 Reference",
                 chapterTitle = "Sound Waves",
                 topicTitle = entry.titleEnglish,
+                learningModeCode = language.code
+            )
+        )
+    }
+
+    /**
+     * Exact 8-scene Interactive 2.5D Perspective Bell Jar Physics Classroom requested for
+     * "Production & Propagation of Sound" — teaching-first pacing (no auto-rush),
+     * synchronized metallic ELECTRIC_BELL + VACUUM_PUMP SFX, exact Hindi narration.
+     */
+    fun buildBellJarClassroomCourse(language: AppLanguage): TopicCourse {
+        data class ClassroomScene(
+            val titleEn: String,
+            val narrationHi: String,
+            val observeHint: String,
+            val definitionEn: String,
+            val realLifeHi: String,
+            val mistakeHi: String,
+            val formula: String?,
+            val sfxId: String
+        )
+
+        val scenes = listOf(
+            ClassroomScene(
+                titleEn = "Enter the Science Lab",
+                narrationHi = "आज हम जानेंगे कि Sound कैसे पैदा होती है और एक जगह से दूसरी जगह तक कैसे पहुँचती है। इसके लिए हम एक खास प्रयोग देखेंगे।",
+                observeHint = "OBSERVE: Drag the lab to orbit around the Glass Bell Jar, Electric Bell, Vacuum Pump, connecting tube & Pressure Gauge.",
+                definitionEn = "Bell Jar Setup: An electric bell suspended inside a sealed glass jar connected to a vacuum pump and pressure gauge.",
+                realLifeHi = "यह वही प्रयोग है जो कक्षा 9 की ICSE/CBSE प्रयोगशाला में दिखाया जाता है कि ध्वनि को माध्यम चाहिए।",
+                mistakeHi = "घंटी को सिर्फ सजावट न समझें — काँच के जार के अंदर हवा भरी हुई है जो ध्वनि को बाहर ले जाती है।",
+                formula = null,
+                sfxId = "STEP_CHIME"
+            ),
+            ClassroomScene(
+                titleEn = "The Electric Bell Starts Buzzing",
+                narrationHi = "देखो, जब इलेक्ट्रिक बेल का हथौड़ा तेजी से बेल से टकराता है, तो बेल में कंपन पैदा होता है। इसी कंपन के कारण ध्वनि उत्पन्न होती है।",
+                observeHint = "OBSERVE: Watch the brass hammer strike the bell rapidly and the sound rings expand outward — Vibration → Sound.",
+                definitionEn = "PRODUCTION OF SOUND: Rapid back-and-forth vibration of a source pushes nearby air particles and produces sound.",
+                realLifeHi = "स्कूल की घंटी या गिटार के तार को छूने पर आपको उसका कंपन उंगली पर महसूस होता है।",
+                mistakeHi = "बिना कंपन के कोई भी ध्वनि उत्पन्न नहीं हो सकती।",
+                formula = "Vibration → Sound",
+                sfxId = "ELECTRIC_BELL"
+            ),
+            ClassroomScene(
+                titleEn = "Show the Air Molecules",
+                narrationHi = "अब कैमरा हवा के अंदर जा रहा है। यहाँ छोटे-छोटे molecules मौजूद हैं। जब बेल कंपन करती है, तो पास के molecules भी आगे-पीछे हिलने लगते हैं।",
+                observeHint = "OBSERVE: Follow the single RED molecule — it only oscillates back-and-forth around its home line; it NEVER travels to the ear!",
+                definitionEn = "Particles of the medium oscillate about their mean position and pass vibrational energy to neighbouring particles.",
+                realLifeHi = "स्टेडियम की 'मैक्सिकन वेव' में लोग अपनी सीट पर उठते-बैठते हैं पर लहर पूरे स्टेडियम में घूमती है।",
+                mistakeHi = "हवा के कण स्पीकर या घंटी से चलकर आपके कान तक कभी नहीं जाते।",
+                formula = "Energy moves, particles oscillate",
+                sfxId = "ELECTRIC_BELL"
+            ),
+            ClassroomScene(
+                titleEn = "Compression (High Pressure)",
+                narrationHi = "जब हवा के कण एक-दूसरे के पास आ जाते हैं, तो उस क्षेत्र को Compression कहते हैं। यहाँ pressure ज्यादा होता है।",
+                observeHint = "OBSERVE: Notice the golden crowded bands marked 'C' — particles are pressed close together (High Pressure & Density).",
+                definitionEn = "COMPRESSION (C): A region in a longitudinal wave where particles of the medium are crowded together, causing high pressure and high density.",
+                realLifeHi = "स्लिंकी स्प्रिंग को आगे धकेलने पर जहाँ छल्ले सबसे पास दब जाते हैं, वही संपीड़न (Compression) है।",
+                mistakeHi = "जहाँ कण सबसे ज़्यादा खिसकते हैं वहाँ Compression नहीं होता; जहाँ वे पास जमा होते हैं वहाँ Compression होता है।",
+                formula = "Compression (C) = High Pressure",
+                sfxId = "SOUND_VIBRATION"
+            ),
+            ClassroomScene(
+                titleEn = "Rarefaction (Low Pressure)",
+                narrationHi = "जब हवा के कण एक-दूसरे से दूर हो जाते हैं, तो उस क्षेत्र को Rarefaction कहते हैं। यहाँ pressure कम होता है।",
+                observeHint = "OBSERVE: Notice the cool blue spread-out bands marked 'R' — particles move far apart (Low Pressure & Density).",
+                definitionEn = "RAREFACTION (R): A region in a longitudinal wave where particles of the medium are spread apart, causing low pressure and low density.",
+                realLifeHi = "जब ट्यूनिंग फ़ॉर्क की भुजा पीछे हटती है, तो वहाँ हवा फैलती है और विरलन (Rarefaction) बनता है।",
+                mistakeHi = "Compression और Rarefaction हमेशा बारी-बारी से आगे बढ़ते हैं।",
+                formula = "Rarefaction (R) = Low Pressure",
+                sfxId = "SOUND_VIBRATION"
+            ),
+            ClassroomScene(
+                titleEn = "Complete Longitudinal Wave",
+                narrationHi = "ध्यान दो, हवा के कण आगे-पीछे कंपन कर रहे हैं, लेकिन ध्वनि की तरंग आगे बढ़ रही है। इसलिए Sound Wave को Longitudinal Wave कहते हैं।",
+                observeHint = "OBSERVE: Compare the horizontal particle oscillation with the green Wave Direction arrow and the synced Density Graph (Crest = C, Trough = R).",
+                definitionEn = "LONGITUDINAL WAVE: A wave in which particle oscillation is parallel (∥) to the direction of wave propagation.",
+                realLifeHi = "वायु में ध्वनि तरंगें हमेशा अनुदैर्ध्य (Longitudinal) यांत्रिक तरंगें होती हैं।",
+                mistakeHi = "दाब ग्राफ़ ऊपर-नीचे दिखता है, पर हवा के कण ऊपर-नीचे नहीं बल्कि आगे-पीछे हिलते हैं।",
+                formula = "Particle motion ∥ Wave direction",
+                sfxId = "WAVE_PULSE"
+            ),
+            ClassroomScene(
+                titleEn = "Bell Jar Vacuum Experiment",
+                narrationHi = "अब हम बेल जार से हवा निकाल रहे हैं। ध्यान से देखो, बेल अभी भी कंपन कर रही है, लेकिन बाहर सुनाई देने वाली आवाज धीरे-धीरे कम हो रही है। ऐसा इसलिए होता है क्योंकि ध्वनि को आगे बढ़ने के लिए माध्यम चाहिए।",
+                observeHint = "OBSERVE: Watch Pressure drop 1.0 → 0.0 atm, air molecules vanish, the bell STILL visibly vibrates, while audible sound fades to 0%!",
+                definitionEn = "Sound is a mechanical wave: removing air (creating a vacuum) stops sound transmission even though the bell continues vibrating.",
+                realLifeHi = "अंतरिक्ष में निर्वात (Vacuum) होता है, इसलिए अंतरिक्ष यात्री रेडियो तरंगों से बात करते हैं।",
+                mistakeHi = "बेल बंद नहीं होती — सिर्फ माध्यम (हवा) निकलने से आवाज़ बाहर नहीं पहुँच पाती।",
+                formula = "Vacuum = No Medium → No Sound",
+                sfxId = "VACUUM_PUMP"
+            ),
+            ClassroomScene(
+                titleEn = "Final Recap: How Sound Travels",
+                narrationHi = "तो आज हमने सीखा कि कंपन से ध्वनि पैदा होती है। ध्वनि माध्यम के कणों के कंपन के जरिए आगे बढ़ती है और Longitudinal Wave के रूप में यात्रा करती है।",
+                observeHint = "OBSERVE: Trace all 4 highlighted recap stages: Vibrating Bell → Air Molecules → C & R → Longitudinal Sound Wave.",
+                definitionEn = "Summary Chain: Vibrating Bell → Oscillating Air Molecules → Alternating Compression (C) & Rarefaction (R) → Longitudinal Sound Wave.",
+                realLifeHi = "अब आप कक्षा 9 में Bell Jar प्रयोग और Longitudinal Wave दोनों आसानी से समझा सकते हैं।",
+                mistakeHi = "मुख्य अंतर याद रखें: प्रकाश निर्वात में चल सकता है, ध्वनि नहीं।",
+                formula = "Bell → Molecules → C & R → Wave",
+                sfxId = "ELECTRIC_BELL"
+            )
+        )
+
+        val lessons = scenes.mapIndexed { idx, sc ->
+            LessonStep(
+                stepNumber = idx + 1,
+                titleHindi = "${idx + 1}. ${sc.titleEn}",
+                explanationHindi = sc.narrationHi,
+                importantPoints = listOf(sc.titleEn, sc.definitionEn, sc.formula ?: "Interactive Bell Jar Lab"),
+                realLifeExampleHindi = sc.realLifeHi,
+                formulaOrEquation = sc.formula,
+                keywords = when (idx) {
+                    1 -> listOf(KeywordMeaning("Vibration", "वस्तु का आगे-पीछे तेजी से हिलना"))
+                    2 -> listOf(KeywordMeaning("Air Molecules", "हवा के सूक्ष्म कण जो अपनी जगह दोलन करते हैं"))
+                    3 -> listOf(KeywordMeaning("Compression (C)", "कणों के पास आने से उच्च दाब का क्षेत्र"))
+                    4 -> listOf(KeywordMeaning("Rarefaction (R)", "कणों के दूर जाने से निम्न दाब का क्षेत्र"))
+                    5 -> listOf(KeywordMeaning("Longitudinal Wave", "कणों की गति ∥ तरंग की दिशा"))
+                    6 -> listOf(KeywordMeaning("Vacuum", "वह स्थान जहाँ कोई हवा या माध्यम नहीं होता"))
+                    else -> listOf(KeywordMeaning("Bell Jar", "काँच का पारदर्शी जार जिसमें हवा निकाली जा सकती है"))
+                },
+                textbookDefinition = sc.definitionEn,
+                commonMistake = sc.mistakeHi,
+                rememberTip = "Use Slow Motion (0.35×) and Drag-to-Orbit to inspect every detail at your own pace.",
+                conceptCheckQuestion = if (idx == 6) {
+                    "निर्वात होने पर भी इलेक्ट्रिक बेल क्यों हिलती रहती है, पर आवाज़ क्यों नहीं आती?"
+                } else {
+                    "इस दृश्य में आपने मुख्य रूप से क्या बदलते देखा?"
+                },
+                visualFocusIndex = idx % 4,
+                learningObjective = sc.observeHint,
+                whatWhyHowTag = "Bell Jar Lab • Scene ${idx + 1} / 8"
+            )
+        }
+
+        val plan = AnimationPlan(
+            style = AnimationStyle.INTERACTIVE_PHYSICS,
+            matchedTemplate = AnimationTemplate.SOUND_WAVE,
+            soundTopicKey = "bell_jar_classroom",
+            isExactMatch = true,
+            scenes = scenes.mapIndexed { idx, sc ->
+                AnimationScenePlan(
+                    sceneNumber = idx + 1,
+                    titleEnglish = sc.titleEn,
+                    titleHindi = sc.titleEn,
+                    descriptionEnglish = sc.definitionEn,
+                    descriptionHindi = sc.narrationHi,
+                    soundEffectId = sc.sfxId,
+                    formula = sc.formula
+                )
+            }
+        )
+
+        return TopicCourse(
+            id = "bell_jar_classroom_8_${language.code}",
+            queryText = "Bell Jar Classroom Production and Propagation of Sound",
+            topicTitleHindi = "Bell Jar Lab: Production & Propagation of Sound",
+            topicTitleEnglish = "Production & Propagation of Sound (8 Scenes)",
+            subject = Subject.PHYSICS,
+            difficultyLevel = "Class 9 ICSE / CBSE",
+            estimatedMinutes = 8,
+            shortSummaryHindi = "8 दृश्यों की इंटरैक्टिव 2.5D पर्सपेक्टिव फिजिक्स लैब: इलेक्ट्रिक बेल कंपन, हवा के अणु, Compression / Rarefaction, Longitudinal Wave और Vacuum Sound Fade।",
+            visualSpec = VisualSpec(
+                animationTemplate = AnimationTemplate.SOUND_WAVE,
+                visualTitleHindi = "Bell Jar Physics Classroom (2.5D Perspective)",
+                visualRelationLabel = "Vibration → Air Molecules → C & R → Longitudinal Wave",
+                cycleMode = true,
+                visualNodes = listOf(
+                    VisualNode("bj1", "Electric Bell", "हथौड़ा टकराने से बेल में कंपन और ध्वनि उत्पन्न होती है।", "B", "#F59E0B"),
+                    VisualNode("bj2", "Compression (C)", "उच्च दाब व घनत्व वाला सघन क्षेत्र।", "C", "#FBBF24"),
+                    VisualNode("bj3", "Rarefaction (R)", "निम्न दाब व घनत्व वाला विरल क्षेत्र।", "R", "#38BDF8"),
+                    VisualNode("bj4", "Vacuum Fade", "हवा निकलते ही आवाज़ 0% हो जाती है।", "V", "#34D399")
+                ),
+                animationPlan = plan
+            ),
+            lessons = lessons,
+            quiz = CHAPTER_TEST_10.take(5),
+            language = language,
+            curriculumContext = CurriculumContext(
+                academicSession = "2026–27",
+                board = "ICSE / CBSE",
+                classLevel = 9,
+                textbookTitle = "Sound Waves Interactive Lab",
+                chapterTitle = "Sound Waves",
+                topicTitle = "Bell Jar Classroom (8 Scenes)",
                 learningModeCode = language.code
             )
         )

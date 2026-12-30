@@ -140,6 +140,7 @@ fun LearningScreen(
     onToggleNeedsRevision: () -> Unit = {},
     onReExplain: () -> Unit = {},
     onSoundCue: (EducationalCue) -> Unit = {},
+    onSoundCueWithGain: (EducationalCue, Float) -> Unit = { cue, _ -> onSoundCue(cue) },
     onBackHome: () -> Unit,
     onStartQuiz: () -> Unit
 ) {
@@ -153,6 +154,8 @@ fun LearningScreen(
     var replayTrigger by remember { mutableIntStateOf(0) }
     var isFullScreen by remember { mutableStateOf(false) }
     var showAudioControls by remember { mutableStateOf(false) }
+    var showLabels by remember { mutableStateOf(true) }
+    var lowPerfMode by remember { mutableStateOf(false) }
 
     val currentLesson = course.lessons[lessonIndex]
     var focusNodeIndex by remember(lessonIndex, course.id) {
@@ -195,7 +198,10 @@ fun LearningScreen(
             onNextScene = { if (lessonIndex < course.lessons.lastIndex) lessonIndex++ },
             onCycleSpeed = { animationSpeed = nextAnimationSpeed(animationSpeed) },
             onClose = { isFullScreen = false },
-            onSoundCue = onSoundCue
+            onSoundCue = onSoundCue,
+            onSoundCueWithGain = onSoundCueWithGain,
+            showLabels = showLabels,
+            lowPerfMode = lowPerfMode
         )
         return
     }
@@ -407,28 +413,59 @@ fun LearningScreen(
                             Text("Test Sound Effect")
                         }
                         Text(
-                            text = "Media Vol: ${soundDiagnostics.mediaVolumePercent}%",
+                            text = "Media: ${soundDiagnostics.mediaVolumePercent}% (${soundDiagnostics.mediaVolumeRaw.ifBlank { "?" }})",
                             style = MaterialTheme.typography.labelSmall,
                             color = if (soundDiagnostics.isMediaMuted) Color(0xFFDC2626) else MaterialTheme.colorScheme.onSurfaceVariant,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
-                    val statusNote = when {
-                        soundDiagnostics.isMediaMuted -> "Phone Media Volume is 0%. Press Volume Up to hear SFX & Hindi narration."
-                        !soundDiagnostics.lastError.isNullOrBlank() -> "Audio status: ${soundDiagnostics.lastError}"
-                        soundDiagnostics.lastPlaybackOk == true -> "Last SFX sent to Media stream: ${soundDiagnostics.lastPlayedCue}"
-                        else -> "SFX play via Android Media stream so they match Hindi narration volume."
-                    }
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = statusNote,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (soundDiagnostics.isMediaMuted || soundDiagnostics.lastPlaybackOk == false) {
-                            Color(0xFFB45309)
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            val initLabel = when (soundDiagnostics.initOk) {
+                                true -> "OK"
+                                false -> "FAIL"
+                                null -> "Pending"
+                            }
+                            val focusLabel = when (soundDiagnostics.audioFocusGranted) {
+                                true -> "Granted"
+                                false -> "Denied"
+                                null -> "—"
+                            }
+                            Text(
+                                text = "Init: $initLabel • ${soundDiagnostics.sampleRateHz} Hz • Route: ${soundDiagnostics.outputRouteLabel} • Ringer: ${soundDiagnostics.ringerModeLabel}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = "State: ${soundDiagnostics.playStateLabel} • Frames: ${soundDiagnostics.framesPlayed}/${soundDiagnostics.totalSamples} • Focus: $focusLabel",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            val statusNote = when {
+                                soundDiagnostics.isMediaMuted -> "Phone Media Volume is 0%. Press Volume Up to hear SFX & Hindi narration."
+                                !soundDiagnostics.lastError.isNullOrBlank() -> "Error: ${soundDiagnostics.lastError}"
+                                soundDiagnostics.lastPlaybackOk == true -> "Sent ${soundDiagnostics.lastPlayedCue} (metallic bell test runs at ≥65% gain). Confirm speaker output on phone."
+                                else -> "Tap Test Sound Effect to fire a metallic electric bell tone on Android Media stream."
+                            }
+                            Text(
+                                text = statusNote,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (soundDiagnostics.isMediaMuted || soundDiagnostics.lastPlaybackOk == false) {
+                                    Color(0xFFB45309)
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                }
+                            )
                         }
-                    )
+                    }
                 }
             }
         }
@@ -532,7 +569,17 @@ fun LearningScreen(
                             onSoundCue(EducationalCue.STEP_CHIME)
                         },
                         onOpenFullScreen = { isFullScreen = true },
-                        onSoundCue = onSoundCue
+                        showLabels = showLabels,
+                        onToggleLabels = { showLabels = !showLabels },
+                        lowPerfMode = lowPerfMode,
+                        onToggleLowPerf = { lowPerfMode = !lowPerfMode },
+                        onReplayNarration = {
+                            voiceController.play(currentLesson.explanationHindi)
+                        },
+                        onOpenAudioControls = { showAudioControls = true },
+                        observeHint = currentLesson.learningObjective,
+                        onSoundCue = onSoundCue,
+                        onSoundCueWithGain = onSoundCueWithGain
                     )
                 }
 

@@ -202,10 +202,13 @@ fun LaunchedAnimationSoundSync(
             AnimationTemplate.GRAVITY_FREE_FALL -> if (phaseBucket == 1) EducationalCue.FREE_FALL_SWEEP else EducationalCue.IMPACT_SOFT
             AnimationTemplate.DISTANCE_MOTION -> EducationalCue.ENGINE_PULSE
             AnimationTemplate.SOUND_WAVE -> when (soundKey) {
+                "bell_jar_classroom" -> null // handled directly by BellJar3dClassroomCanvas strike/vacuum-fade engine
+                "production" -> EducationalCue.ELECTRIC_BELL
+                "needs_medium" -> if (phaseBucket == 1) EducationalCue.ELECTRIC_BELL else EducationalCue.VACUUM_PUMP
                 "echo", "echolocation", "reflection", "reverberation" -> EducationalCue.ECHO_PING
                 "ultrasonic" -> EducationalCue.ULTRASOUND_PING
                 "infrasonic" -> EducationalCue.INFRASONIC_HUM
-                "production", "longitudinal", "transverse" -> EducationalCue.SOUND_VIBRATION
+                "longitudinal", "transverse" -> EducationalCue.SOUND_VIBRATION
                 else -> EducationalCue.WAVE_PULSE
             }
             AnimationTemplate.SOUND_ANIME_STORY -> when (sceneIndex) {
@@ -228,19 +231,20 @@ fun LaunchedAnimationSoundSync(
     }
 }
 
-fun nextAnimationSpeed(current: Float): Float = when (current) {
-    0.5f -> 1f
-    1f -> 1.5f
-    1.5f -> 2f
-    else -> 0.5f
+fun nextAnimationSpeed(current: Float): Float = when {
+    current <= 0.36f -> 0.5f
+    current <= 0.55f -> 1f
+    current <= 1.1f -> 1.5f
+    current <= 1.6f -> 2f
+    else -> 0.35f
 }
 
-fun formatSpeedLabel(speed: Float): String = when (speed) {
-    0.5f -> "0.5x"
-    1f -> "1.0x"
-    1.5f -> "1.5x"
-    2f -> "2.0x"
-    else -> "${speed}x"
+fun formatSpeedLabel(speed: Float): String = when {
+    speed <= 0.36f -> "0.35× Slow"
+    speed <= 0.55f -> "0.5×"
+    speed <= 1.1f -> "1.0×"
+    speed <= 1.6f -> "1.5×"
+    else -> "2.0×"
 }
 
 @Composable
@@ -252,6 +256,13 @@ fun TopicAnimationRenderer(
     sceneIndex: Int = 0,
     showFormula: Boolean = true,
     compareAlternate: Boolean = false,
+    showLabels: Boolean = true,
+    lowPerfMode: Boolean = false,
+    closeUp: Boolean = false,
+    isSlowMotion: Boolean = false,
+    isPlaying: Boolean = true,
+    resetOrbitTrigger: Int = 0,
+    onSoundCueWithGain: (EducationalCue, Float) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
     val sceneAlpha = remember { Animatable(1f) }
@@ -282,7 +293,22 @@ fun TopicAnimationRenderer(
                     modifier = Modifier.fillMaxSize()
                 )
             AnimationTemplate.SOUND_WAVE -> {
-                if (!soundKey.isNullOrBlank() && soundKey != "sound_waves") {
+                if (soundKey == "bell_jar_classroom") {
+                    BellJar3dClassroomCanvas(
+                        progress = p,
+                        elapsed = e,
+                        sceneIndex = sceneIndex,
+                        language = language,
+                        showLabels = showLabels,
+                        lowPerfMode = lowPerfMode,
+                        closeUp = closeUp,
+                        isPlaying = isPlaying,
+                        isSlowMotion = isSlowMotion,
+                        resetOrbitTrigger = resetOrbitTrigger,
+                        onSoundCueWithGain = onSoundCueWithGain,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else if (!soundKey.isNullOrBlank() && soundKey != "sound_waves") {
                     SoundTopicSpecificCanvas(
                         soundTopicKey = soundKey,
                         progress = p,
@@ -355,7 +381,15 @@ fun TopicAnimationStageCard(
     onCycleSpeed: () -> Unit,
     onSelectFocusNode: (Int) -> Unit,
     onOpenFullScreen: () -> Unit,
+    showLabels: Boolean = true,
+    onToggleLabels: () -> Unit = {},
+    lowPerfMode: Boolean = false,
+    onToggleLowPerf: () -> Unit = {},
+    onReplayNarration: () -> Unit = {},
+    onOpenAudioControls: () -> Unit = {},
+    observeHint: String? = null,
     onSoundCue: (EducationalCue) -> Unit = {},
+    onSoundCueWithGain: (EducationalCue, Float) -> Unit = { cue, _ -> onSoundCue(cue) },
     modifier: Modifier = Modifier
 ) {
     val isHi = language == AppLanguage.HINDI
@@ -363,13 +397,15 @@ fun TopicAnimationStageCard(
     var compareAlternate by remember(spec.animationTemplate, spec.animationPlan?.soundTopicKey) { mutableStateOf(false) }
     var zoomedIn by remember(spec.animationTemplate, spec.animationPlan?.soundTopicKey, sceneIndex) { mutableStateOf(false) }
     var selectedExplainIdx by remember(spec.animationTemplate, sceneIndex) { mutableStateOf<Int?>(null) }
-    val zoomScale = if (zoomedIn) 1.25f else 1f
+    var resetOrbitTrigger by remember { mutableStateOf(0) }
+    val isBellJarClassroom = spec.animationPlan?.soundTopicKey == "bell_jar_classroom"
+    val zoomScale = if (zoomedIn && !isBellJarClassroom) 1.25f else 1f
 
     val timeline = rememberAnimationTimeline(
         isPlaying = isPlaying,
         speedMultiplier = speedMultiplier,
-        cycleDurationSeconds = cycleDurationFor(spec.animationTemplate),
-        resetKey = Triple(spec.animationTemplate, spec.animationPlan?.soundTopicKey, replayTrigger)
+        cycleDurationSeconds = if (isBellJarClassroom && sceneIndex == 6) 11f else cycleDurationFor(spec.animationTemplate),
+        resetKey = Triple(spec.animationTemplate, spec.animationPlan?.soundTopicKey, replayTrigger + sceneIndex * 100)
     )
 
     LaunchedAnimationSoundSync(
@@ -509,6 +545,13 @@ fun TopicAnimationStageCard(
                     sceneIndex = safeSceneIdx,
                     showFormula = showFormula,
                     compareAlternate = compareAlternate,
+                    showLabels = showLabels,
+                    lowPerfMode = lowPerfMode,
+                    closeUp = zoomedIn,
+                    isSlowMotion = speedMultiplier <= 0.5f,
+                    isPlaying = isPlaying,
+                    resetOrbitTrigger = resetOrbitTrigger,
+                    onSoundCueWithGain = onSoundCueWithGain,
                     modifier = Modifier
                         .fillMaxSize()
                         .graphicsLayer {
@@ -516,6 +559,24 @@ fun TopicAnimationStageCard(
                             scaleY = zoomScale
                         }
                 )
+            }
+
+            if (!observeHint.isNullOrBlank()) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.72f),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        text = observeHint,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                    )
+                }
             }
 
             // Scrubbable Timeline / Progress Indicator
@@ -711,6 +772,69 @@ fun TopicAnimationStageCard(
                             )
                         },
                         modifier = Modifier.testTag("toggle_zoom_chip")
+                    )
+                }
+
+                item {
+                    FilterChip(
+                        selected = showLabels,
+                        onClick = onToggleLabels,
+                        label = {
+                            Text(
+                                text = if (showLabels) "Labels: On" else "Labels: Off",
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                        },
+                        modifier = Modifier.testTag("toggle_labels_chip")
+                    )
+                }
+
+                item {
+                    FilterChip(
+                        selected = lowPerfMode,
+                        onClick = onToggleLowPerf,
+                        label = {
+                            Text(
+                                text = if (lowPerfMode) "Low-Perf: On" else "Low-Perf",
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                        },
+                        modifier = Modifier.testTag("toggle_low_perf_chip")
+                    )
+                }
+
+                if (isBellJarClassroom) {
+                    item {
+                        FilterChip(
+                            selected = false,
+                            onClick = { resetOrbitTrigger++ },
+                            label = {
+                                Text("Reset Orbit", style = MaterialTheme.typography.labelSmall)
+                            },
+                            modifier = Modifier.testTag("reset_orbit_chip")
+                        )
+                    }
+                }
+
+                item {
+                    FilterChip(
+                        selected = false,
+                        onClick = onReplayNarration,
+                        label = {
+                            Text(if (isHi) "आवाज़ फिर से" else "Replay Voice", style = MaterialTheme.typography.labelSmall)
+                        },
+                        modifier = Modifier.testTag("replay_narration_chip")
+                    )
+                }
+
+                item {
+                    FilterChip(
+                        selected = false,
+                        onClick = onOpenAudioControls,
+                        label = {
+                            Text("Test SFX", style = MaterialTheme.typography.labelSmall)
+                        },
+                        modifier = Modifier.testTag("stage_test_sfx_chip")
                     )
                 }
 

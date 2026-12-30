@@ -90,6 +90,18 @@ export default function HomePage({ lang, recentLessons, onStartTopic, onPreviewA
               : "Read textbook PDFs & generate accurate chapter lessons"}
           </span>
         </Link>
+
+        <Link to="/classroom" className="quick-card primary-tint" data-testid="quick-3d-classroom-card">
+          <div className="quick-icon">
+            <Sparkles size={20} />
+          </div>
+          <strong>{lang === "hi" ? "3D Bell Jar साउंड लैब" : "3D Bell Jar Sound Lab"}</strong>
+          <span>
+            {lang === "hi"
+              ? "8 दृश्य • असली WebGL 3D, Vacuum प्रयोग और हिंदी आवाज़"
+              : "8 Scenes • Real Three.js 3D, vacuum fade & Hindi voice"}
+          </span>
+        </Link>
       </div>
 
       {/* Topic Search Card */}

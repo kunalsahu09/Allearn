@@ -65,6 +65,7 @@ fun SoundWavesChapterScreen(
     language: AppLanguage,
     onBack: () -> Unit,
     onOpenTopic: (topicKey: String) -> Unit,
+    onOpenBellJarClassroom: () -> Unit,
     onOpenAnimeStory: () -> Unit,
     onStartChapterTest: () -> Unit
 ) {
@@ -134,6 +135,78 @@ fun SoundWavesChapterScreen(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                // Featured #1: 8-Scene Interactive 2.5D Perspective Bell Jar Physics Classroom
+                item {
+                    Card(
+                        shape = RoundedCornerShape(22.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(onClick = onOpenBellJarClassroom)
+                            .testTag("open_bell_jar_classroom_card")
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(
+                                    Brush.linearGradient(
+                                        listOf(Color(0xFF061529), Color(0xFF0F766E), Color(0xFF1D4ED8))
+                                    )
+                                )
+                                .padding(18.dp)
+                        ) {
+                            Column {
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = Color(0xFF34D399)
+                                ) {
+                                    Text(
+                                        text = "NEW PHYSICS LAB • 8 SCENES • 2.5D PERSPECTIVE",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFF042F2E),
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = "Bell Jar Classroom: Production & Propagation of Sound",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = if (isHi) {
+                                        "बेल जार प्रयोग, इलेक्ट्रिक बेल, हवा के अणु, Compression / Rarefaction और Vacuum Sound Fade — ड्रैग करके घूमाएँ, धीमी गति में देखें और हिंदी में समझें।"
+                                    } else {
+                                        "Drag-to-orbit interactive 2.5D perspective lab: electric bell vibration, oscillating air molecules, Compression/Rarefaction, longitudinal wave & vacuum sound fade with Hindi narration."
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Color(0xFFE0F2FE)
+                                )
+                                Spacer(modifier = Modifier.height(12.dp))
+                                Button(
+                                    onClick = onOpenBellJarClassroom,
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = Color(0xFFFDE68A),
+                                        contentColor = Color(0xFF1E293B)
+                                    ),
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier.testTag("play_bell_jar_classroom_button")
+                                ) {
+                                    Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = if (isHi) "बेल जार क्लासरूम शुरू करें" else "Enter Bell Jar Lab (8 Scenes)",
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
                 // Hero: 12-Scene Original Anime-Inspired Sound Pulse Story
                 item {
                     Card(

@@ -1,10 +1,11 @@
 import React from "react";
 import { NavLink, Link } from "react-router-dom";
-import { BookOpen, FileUp, Home, Languages, Moon, Settings2, Sparkles, Sun } from "lucide-react";
+import { BookOpen, Box, FileUp, Home, Languages, Moon, Settings2, Sparkles, Sun } from "lucide-react";
 
 export default function Layout({ children, lang, onToggleLang, theme, onToggleTheme }) {
   const navItems = [
     { to: "/", label: lang === "hi" ? "होम" : "Home", icon: Home, end: true },
+    { to: "/classroom", label: lang === "hi" ? "3D साउंड लैब" : "3D Sound Lab", icon: Box },
     { to: "/curriculum", label: lang === "hi" ? "CBSE 2026–27" : "CBSE Syllabus", icon: BookOpen },
     { to: "/pdf", label: lang === "hi" ? "PDF अपलोड" : "Upload PDF", icon: FileUp },
     { to: "/admin", label: lang === "hi" ? "सिलेबस प्रबंधन" : "Admin Syllabus", icon: Settings2 },
